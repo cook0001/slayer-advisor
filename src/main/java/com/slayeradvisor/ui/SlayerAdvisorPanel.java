@@ -27,9 +27,14 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.Image;
+import java.awt.Insets;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.MouseAdapter;
@@ -95,8 +100,8 @@ public class SlayerAdvisorPanel extends PluginPanel
 	private final JPanel contentRoot = new JPanel(new BorderLayout());
 
 	// Persistent search inputs so typing never loses focus across refreshes
-	private final JTextField taskSearchField = new JTextField();
-	private final JTextField weightsSearchField = new JTextField();
+	private final JTextField taskSearchField = new PlaceholderTextField("Search 139 tasks...");
+	private final JTextField weightsSearchField = new PlaceholderTextField("Filter master tasks...");
 	private final JComboBox<SlayerTaskInfo> taskPickerCombo = new JComboBox<>();
 	private final JComboBox<SlayerMaster> masterCombo = new JComboBox<>(SlayerMaster.values());
 
@@ -651,11 +656,20 @@ public class SlayerAdvisorPanel extends PluginPanel
 		metaGrid.setAlignmentX(Component.LEFT_ALIGNMENT);
 		addMetaCell(metaGrid, "Style", task.getCombatStyle().getDisplayName(), SKY);
 		addMetaCell(metaGrid, "Slayer Lvl", Integer.toString(task.getSlayerLevel()), Color.WHITE);
-		addMetaCell(metaGrid, "Weakness", task.getWeakness(), Color.WHITE);
-		addMetaCell(metaGrid, "Prayer", task.getPrayerHint(), Color.WHITE);
 		addMetaCell(metaGrid, "Superior", task.isHasSuperior() ? "Yes" : "No", task.isHasSuperior() ? GOOD : TEXT_MUTED);
 		addMetaCell(metaGrid, "Strategy", task.getStrategyTag(), GOLD);
 		card.add(metaGrid);
+
+		if (task.getWeakness() != null && !task.getWeakness().isEmpty())
+		{
+			card.add(Box.createVerticalStrut(4));
+			card.add(makeWrappingText("Weakness: " + task.getWeakness(), Color.WHITE));
+		}
+		if (task.getPrayerHint() != null && !task.getPrayerHint().isEmpty())
+		{
+			card.add(Box.createVerticalStrut(2));
+			card.add(makeWrappingText("Prayer: " + task.getPrayerHint(), Color.LIGHT_GRAY));
+		}
 
 		if (task.getBossAlternative() != null && !task.getBossAlternative().isEmpty())
 		{
@@ -729,11 +743,11 @@ public class SlayerAdvisorPanel extends PluginPanel
 	{
 		JPanel card = makeCardPanel(report.isAllMandatoryReady() ? BORDER_MUTED : new Color(138, 52, 48));
 
-		JPanel hdr = new JPanel(new BorderLayout(4, 0));
+		JPanel hdr = new JPanel(new BorderLayout(6, 0));
 		hdr.setOpaque(false);
 		hdr.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-		JLabel title = new JLabel("Required Gear & Immunities");
+		JLabel title = new JLabel("Task Gear");
 		title.setFont(FontManager.getRunescapeBoldFont());
 		title.setForeground(Color.WHITE);
 
@@ -950,14 +964,15 @@ public class SlayerAdvisorPanel extends PluginPanel
 		));
 		row.setAlignmentX(Component.LEFT_ALIGNMENT);
 		row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		row.setToolTipText("Click to copy item name for bank search");
+		String slotDesc = entry.isWorn() ? "Worn" : (entry.isRunePouch() ? "Rune Pouch" : "Inventory");
+		row.setToolTipText(entry.getName() + " (" + slotDesc + ") - click to copy for bank search");
 
 		JLabel iconLbl = new JLabel();
 		iconLbl.setPreferredSize(new Dimension(20, 20));
 		setScaledItemIcon(iconLbl, entry.getItemId(), 20);
 
-		String slotTag = entry.isWorn() ? " [Worn]" : (entry.isRunePouch() ? " [Pouch]" : "");
-		JLabel nameLbl = new JLabel(clip(entry.getName(), 22) + slotTag);
+		String slotTag = entry.isWorn() ? " [W]" : (entry.isRunePouch() ? " [P]" : "");
+		JLabel nameLbl = new JLabel(clip(entry.getName(), slotTag.isEmpty() ? 19 : 16) + slotTag);
 		nameLbl.setFont(FontManager.getRunescapeSmallFont());
 		nameLbl.setForeground(check.isSatisfied() ? TEXT_MUTED : Color.WHITE);
 
@@ -1276,24 +1291,36 @@ public class SlayerAdvisorPanel extends PluginPanel
 		card.add(grid);
 		card.add(Box.createVerticalStrut(5));
 
-		String netStr;
+		JPanel netRow = new JPanel(new BorderLayout(6, 0));
+		netRow.setOpaque(false);
+		netRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+		Color netColor = calc.isSustainable() ? GOOD : WARN;
+		String leftNet;
+		String rightNet;
 		if (!Double.isFinite(calc.getNetPointsPerCompletedTask()))
 		{
-			netStr = "Net: Unsustainable (100% skipped)";
+			leftNet = "Net: -Inf/task";
+			rightNet = "100% Skip";
 		}
 		else
 		{
 			String sign = calc.getNetPointsPerCompletedTask() >= 0.0 ? "+" : "";
-			netStr = String.format(Locale.US, "Net: %s%.1f pts/task (%s)",
-				sign,
-				calc.getNetPointsPerCompletedTask(),
-				calc.isSustainable() ? "Sustainable" : "Losing Pts");
+			leftNet = String.format(Locale.US, "Net: %s%.1f / task", sign, calc.getNetPointsPerCompletedTask());
+			rightNet = calc.isSustainable() ? "Sustainable" : "Losing Pts";
 		}
-		JLabel netLbl = new JLabel(netStr);
-		netLbl.setFont(FontManager.getRunescapeBoldFont());
-		netLbl.setForeground(calc.isSustainable() ? GOOD : WARN);
-		netLbl.setAlignmentX(Component.LEFT_ALIGNMENT);
-		card.add(netLbl);
+
+		JLabel netValLbl = new JLabel(leftNet);
+		netValLbl.setFont(FontManager.getRunescapeBoldFont());
+		netValLbl.setForeground(netColor);
+
+		JLabel netStatusLbl = new JLabel(rightNet);
+		netStatusLbl.setFont(FontManager.getRunescapeSmallFont());
+		netStatusLbl.setForeground(netColor);
+
+		netRow.add(netValLbl, BorderLayout.WEST);
+		netRow.add(netStatusLbl, BorderLayout.EAST);
+		card.add(netRow);
 
 		return card;
 	}
@@ -1332,8 +1359,8 @@ public class SlayerAdvisorPanel extends PluginPanel
 		nameLbl.setAlignmentX(Component.LEFT_ALIGNMENT);
 
 		String detail = row.isBlocked()
-			? "Wt " + row.getWeight() + "  -  BLOCKED"
-			: String.format(Locale.US, "Wt %d (%.1f%%) - %s", row.getWeight(), row.getChancePercent(), task.getStrategyTag());
+			? "Wt " + row.getWeight() + " - BLOCKED"
+			: String.format(Locale.US, "Wt %d (%.1f%%) - %s", row.getWeight(), row.getChancePercent(), shortStrategy(task.getStrategyTag()));
 		JLabel detailLbl = new JLabel(detail);
 		detailLbl.setFont(FontManager.getRunescapeSmallFont());
 		detailLbl.setForeground(row.isBlocked() ? WARN : (row.isSkipped() ? AMBER : TEXT_MUTED));
@@ -1614,6 +1641,27 @@ public class SlayerAdvisorPanel extends PluginPanel
 		));
 	}
 
+	private static String shortStrategy(String tag)
+	{
+		if (tag == null || tag.isEmpty())
+		{
+			return "";
+		}
+		switch (tag)
+		{
+			case "Burst/Fast XP":
+				return "Burst";
+			case "Fast Points":
+				return "Fast Pts";
+			case "Boss Task":
+				return "Boss";
+			case "Skip/Block":
+				return "Skip/Blk";
+			default:
+				return tag;
+		}
+	}
+
 	private static String clip(String s, int maxLen)
 	{
 		if (s == null)
@@ -1621,6 +1669,34 @@ public class SlayerAdvisorPanel extends PluginPanel
 			return "";
 		}
 		return s.length() > maxLen ? s.substring(0, maxLen - 2) + ".." : s;
+	}
+
+	private static final class PlaceholderTextField extends JTextField
+	{
+		private final String placeholder;
+
+		PlaceholderTextField(String placeholder)
+		{
+			this.placeholder = placeholder;
+		}
+
+		@Override
+		protected void paintComponent(Graphics g)
+		{
+			super.paintComponent(g);
+			if (getText().isEmpty() && placeholder != null && !placeholder.isEmpty())
+			{
+				Graphics2D g2 = (Graphics2D) g.create();
+				g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+				g2.setColor(TEXT_MUTED);
+				g2.setFont(getFont());
+				Insets ins = getInsets();
+				FontMetrics fm = g2.getFontMetrics();
+				int y = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
+				g2.drawString(placeholder, ins.left + 1, y);
+				g2.dispose();
+			}
+		}
 	}
 
 	private static final class SimpleDocListener implements DocumentListener
