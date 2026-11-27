@@ -110,6 +110,10 @@ public class SlayerAdvisorPlugin extends Plugin
 	@Nullable
 	private volatile TaskPrepReport activePrepReport;
 
+	@Getter
+	@Nullable
+	private volatile TaskPrepReport liveTaskPrepReport;
+
 	private final Map<String, TaskLoadout> savedLoadouts = new ConcurrentHashMap<>();
 	private final Map<SlayerMaster, Set<String>> blockedByMaster = new EnumMap<>(SlayerMaster.class);
 	private final Map<SlayerMaster, Set<String>> skippedByMaster = new EnumMap<>(SlayerMaster.class);
@@ -185,6 +189,7 @@ public class SlayerAdvisorPlugin extends Plugin
 		cachedBankCounts.clear();
 		sessionStats.clearAll();
 		activePrepReport = null;
+		liveTaskPrepReport = null;
 		liveState = LiveSlayerState.loggedOut();
 		manualSelectedTaskId = null;
 		lastLiveTaskKey = "";
@@ -377,6 +382,11 @@ public class SlayerAdvisorPlugin extends Plugin
 		this.liveState = next;
 		this.lastBankOpen = next.isBankOpen();
 
+		if (next.isLoggedIn() && lastSlayerXp < 0)
+		{
+			lastSlayerXp = client.getSkillExperience(Skill.SLAYER);
+		}
+
 		String newTaskKey = next.hasActiveTask() ? next.getActiveTaskKey() : "";
 		if (!newTaskKey.isEmpty() && !newTaskKey.equals(lastLiveTaskKey))
 		{
@@ -393,14 +403,26 @@ public class SlayerAdvisorPlugin extends Plugin
 
 	private void recomputePrepReport()
 	{
-		SlayerTaskInfo task = getSelectedTask();
-		if (task == null)
+		SlayerTaskInfo selected = getSelectedTask();
+		TaskPrepReport selectedReport = selected != null
+			? TaskPrepEvaluator.evaluate(selected, liveState, savedLoadouts.get(selected.getId()))
+			: null;
+		activePrepReport = selectedReport;
+
+		LiveSlayerState state = liveState;
+		SlayerTaskInfo liveTask = state.hasActiveTask() ? state.getResolvedTask() : null;
+		if (liveTask == null)
 		{
-			activePrepReport = null;
-			return;
+			liveTaskPrepReport = null;
 		}
-		TaskLoadout saved = savedLoadouts.get(task.getId());
-		activePrepReport = TaskPrepEvaluator.evaluate(task, liveState, saved);
+		else if (selected != null && liveTask.getId().equals(selected.getId()))
+		{
+			liveTaskPrepReport = selectedReport;
+		}
+		else
+		{
+			liveTaskPrepReport = TaskPrepEvaluator.evaluate(liveTask, state, savedLoadouts.get(liveTask.getId()));
+		}
 	}
 
 	public SlayerTaskInfo getSelectedTask()

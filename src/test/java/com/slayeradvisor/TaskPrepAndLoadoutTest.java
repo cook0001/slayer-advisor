@@ -214,6 +214,38 @@ public class TaskPrepAndLoadoutTest
 		assertEquals(0, resetSnap.getSuperiorsSpawned());
 	}
 
+	@Test
+	public void multiContainerLoadoutDoesNotDoubleCountSameItem()
+	{
+		SlayerTaskInfo dustDevils = SlayerTaskCatalog.findById("dust-devils");
+		assertNotNull(dustDevils);
+
+		TaskLoadout saved = new TaskLoadout(
+			"dust-devils",
+			"Ancient",
+			1_700_000_000_000L,
+			Arrays.asList(
+				new LoadoutEntry(ItemID.DEATHRUNE, "Death rune", 500, false, false),
+				new LoadoutEntry(ItemID.DEATHRUNE, "Death rune", 1000, false, true)
+			)
+		);
+
+		LiveSlayerState state = LiveSlayerState.builder()
+			.loggedIn(true)
+			.rawTaskName("Dust devils")
+			.resolvedTask(dustDevils)
+			.remainingKills(180)
+			.activeSpellbook("Ancient")
+			.runePouchCounts(Collections.singletonMap(ItemID.DEATHRUNE, 1000))
+			.bankCounts(Collections.singletonMap(ItemID.DEATHRUNE, 2000))
+			.build();
+
+		TaskPrepReport report = TaskPrepEvaluator.evaluate(dustDevils, state, saved);
+		assertEquals(1, report.getLoadoutMissingCount());
+		assertTrue(report.getLoadoutHighlights().containsKey(ItemID.DEATHRUNE));
+		assertEquals(500, report.getLoadoutHighlights().get(ItemID.DEATHRUNE).getMissingQuantity());
+	}
+
 	private static RuleCheckResult findRule(TaskPrepReport report, RequiredGearRule rule)
 	{
 		for (RuleCheckResult r : report.getRuleChecks())

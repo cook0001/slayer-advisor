@@ -50,7 +50,7 @@ public class SlayerRouteManager
 	private volatile WorldPoint activeTargetPoint;
 
 	private WorldMapPoint mapPoint;
-	private boolean shortestPathActive;
+	private volatile boolean shortestPathActive;
 	private boolean ownsHintArrow;
 
 	@Inject
@@ -130,6 +130,10 @@ public class SlayerRouteManager
 		if (config.routeWithShortestPath())
 		{
 			dispatchShortestPath(target);
+		}
+		else
+		{
+			clearShortestPath();
 		}
 		updateHintArrowOnClientThread();
 	}

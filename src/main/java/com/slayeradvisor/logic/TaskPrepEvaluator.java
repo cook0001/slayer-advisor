@@ -167,20 +167,43 @@ public final class TaskPrepEvaluator
 
 		if (savedLoadout != null)
 		{
+			Map<Integer, Integer> availWorn = new java.util.HashMap<>(effectiveState.getEquipmentCounts());
+			Map<Integer, Integer> availInv = new java.util.HashMap<>(effectiveState.getInventoryCounts());
+			Map<Integer, Integer> availPouch = new java.util.HashMap<>(effectiveState.getRunePouchCounts());
+
 			for (TaskLoadout.LoadoutEntry entry : savedLoadout.getEntries())
 			{
 				loadoutTotal++;
+				int itemId = entry.getItemId();
 				int requiredQty = entry.getQuantity();
-				int wornQty = effectiveState.getWornCount(entry.getItemId());
-				int invQty = effectiveState.getInventoryCount(entry.getItemId());
-				int pouchQty = effectiveState.getRunePouchCount(entry.getItemId());
-				int carriedTotal = wornQty + invQty + pouchQty;
-				int bankQty = effectiveState.getBankCount(entry.getItemId());
+				int bankQty = effectiveState.getBankCount(itemId);
 
-				boolean needsEquip = entry.isWorn() && wornQty < requiredQty && carriedTotal >= requiredQty;
-				int missingQty = Math.max(0, requiredQty - carriedTotal);
+				int carried;
+				boolean needsEquip = false;
 
-				LoadoutItemCheck check = new LoadoutItemCheck(entry, carriedTotal, missingQty, bankQty, needsEquip);
+				if (entry.isWorn())
+				{
+					int fromWorn = takeFrom(availWorn, itemId, requiredQty);
+					int fromInv = takeFrom(availInv, itemId, requiredQty - fromWorn);
+					carried = fromWorn + fromInv;
+					needsEquip = fromWorn < requiredQty && carried >= requiredQty;
+				}
+				else if (entry.isRunePouch())
+				{
+					int fromPouch = takeFrom(availPouch, itemId, requiredQty);
+					int fromInv = takeFrom(availInv, itemId, requiredQty - fromPouch);
+					carried = fromPouch + fromInv;
+				}
+				else
+				{
+					int fromInv = takeFrom(availInv, itemId, requiredQty);
+					int fromPouch = takeFrom(availPouch, itemId, requiredQty - fromInv);
+					int fromWorn = takeFrom(availWorn, itemId, requiredQty - fromInv - fromPouch);
+					carried = fromInv + fromPouch + fromWorn;
+				}
+
+				int missingQty = Math.max(0, requiredQty - carried);
+				LoadoutItemCheck check = new LoadoutItemCheck(entry, carried, missingQty, bankQty, needsEquip);
 				loadoutChecks.add(check);
 
 				if (check.isSatisfied())
@@ -192,9 +215,11 @@ public final class TaskPrepEvaluator
 					loadoutMissing++;
 					if (missingQty > 0)
 					{
+						BankHighlightHint existing = loadoutHighlights.get(itemId);
+						int totalMissing = (existing != null ? existing.getMissingQuantity() : 0) + missingQty;
 						loadoutHighlights.put(
-							entry.getItemId(),
-							new BankHighlightHint(entry.getItemId(), missingQty, entry.getName(), false)
+							itemId,
+							new BankHighlightHint(itemId, totalMissing, entry.getName(), false)
 						);
 					}
 				}
@@ -281,6 +306,22 @@ public final class TaskPrepEvaluator
 			return new RuleCheckResult(rule, RuleStatus.MISSING_IN_BANK, rule.isMandatory(), "In bank (" + bankCount + ")" + autoNote, bankCount);
 		}
 		return new RuleCheckResult(rule, RuleStatus.MISSING, rule.isMandatory(), "Missing" + autoNote, 0);
+	}
+
+	private static int takeFrom(Map<Integer, Integer> pool, int itemId, int needed)
+	{
+		if (needed <= 0)
+		{
+			return 0;
+		}
+		int have = pool.getOrDefault(itemId, 0);
+		if (have <= 0)
+		{
+			return 0;
+		}
+		int taken = Math.min(have, needed);
+		pool.put(itemId, have - taken);
+		return taken;
 	}
 
 	private static int sumMatches(RequiredGearRule rule, Map<Integer, Integer> containerCounts)

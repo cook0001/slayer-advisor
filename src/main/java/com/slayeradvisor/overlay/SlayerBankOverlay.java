@@ -16,6 +16,11 @@ import net.runelite.client.ui.overlay.WidgetItemOverlay;
 
 public class SlayerBankOverlay extends WidgetItemOverlay
 {
+	private static final Color DEFAULT_REQ_BORDER = new Color(235, 95, 85);
+	private static final Color DEFAULT_LOADOUT_BORDER = new Color(77, 163, 255);
+	private static final Color OPT_BORDER = new Color(238, 174, 72);
+	private static final Color OPT_FILL = new Color(238, 174, 72, 38);
+
 	private final SlayerAdvisorPlugin plugin;
 	private final SlayerAdvisorConfig config;
 	private final ItemManager itemManager;
@@ -86,9 +91,15 @@ public class SlayerBankOverlay extends WidgetItemOverlay
 
 		Color borderColor;
 		Color fillColor;
-		if (isRequiredHighlight)
+		if (isRequiredHighlight && !hint.isMandatory())
 		{
-			borderColor = config.requiredGearColor();
+			borderColor = OPT_BORDER;
+			fillColor = OPT_FILL;
+		}
+		else if (isRequiredHighlight)
+		{
+			Color configured = config.requiredGearColor();
+			borderColor = configured != null ? configured : DEFAULT_REQ_BORDER;
 			if (!borderColor.equals(cachedReqBorder))
 			{
 				cachedReqBorder = borderColor;
@@ -98,7 +109,8 @@ public class SlayerBankOverlay extends WidgetItemOverlay
 		}
 		else
 		{
-			borderColor = config.savedLoadoutColor();
+			Color configured = config.savedLoadoutColor();
+			borderColor = configured != null ? configured : DEFAULT_LOADOUT_BORDER;
 			if (!borderColor.equals(cachedLoadoutBorder))
 			{
 				cachedLoadoutBorder = borderColor;

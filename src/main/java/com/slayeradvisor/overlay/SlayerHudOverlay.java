@@ -11,6 +11,7 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.util.Locale;
 import javax.inject.Inject;
 import net.runelite.api.MenuAction;
 import net.runelite.client.ui.overlay.Overlay;
@@ -105,7 +106,7 @@ public class SlayerHudOverlay extends OverlayPanel
 				: Integer.toString(state.getRemainingKills());
 			maxWidth = addRow(fm, maxWidth, "Left", remainingText, Color.WHITE, Color.WHITE);
 
-			TaskPrepReport report = plugin.getActivePrepReport();
+			TaskPrepReport report = plugin.getLiveTaskPrepReport();
 			if (config.hudShowMissingGear() && report != null && report.getMandatoryMissingCount() > 0)
 			{
 				String missingSummary = summarizeMissingMandatory(report);
@@ -201,11 +202,11 @@ public class SlayerHudOverlay extends OverlayPanel
 	{
 		if (xpPerHour >= 1_000_000.0)
 		{
-			return String.format("%.2fM/hr", xpPerHour / 1_000_000.0);
+			return String.format(Locale.US, "%.2fM/hr", xpPerHour / 1_000_000.0);
 		}
 		if (xpPerHour >= 1_000.0)
 		{
-			return String.format("%.1fk/hr", xpPerHour / 1_000.0);
+			return String.format(Locale.US, "%.1fk/hr", xpPerHour / 1_000.0);
 		}
 		return Math.round(xpPerHour) + "/hr";
 	}
