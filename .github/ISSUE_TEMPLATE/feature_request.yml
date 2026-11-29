@@ -1,0 +1,20 @@
+name: Feature request
+description: Propose a task rule, master table update, or feature for Slayer Advisor
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Slayer workflow or task data request
+      description: Describe the Slayer master, task, location, or loadout feature you want added.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Outline how the advisor, bank highlight, or calculator should behave.
+    validations:
+      required: true

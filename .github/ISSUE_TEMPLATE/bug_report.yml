@@ -1,0 +1,57 @@
+name: Bug report
+description: Report a task detection, gear check, loadout, or routing issue in Slayer Advisor
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Task / Konar area detection
+        - Required gear / item checks
+        - Bank highlights / loadout pooling
+        - Remembered per-task loadouts
+        - Shortest Path routing
+        - Block / skip weight calculator
+        - HUD overlay / Sidebar panel
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: RuneLite version and Slayer Advisor version
+      placeholder: "e.g. RuneLite 1.11.x, Plugin Hub latest"
+    validations:
+      required: true
+
+  - type: input
+    id: task
+    attributes:
+      label: Slayer master and assigned task
+      placeholder: "e.g. Konar - Wyrms in Karuulm Slayer Dungeon, or Duradel - Abyssal demons"
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the wrong detection, missing gear warning, or UI issue and what you expected.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: RuneLite logs or screenshot notes
+      description: Paste any relevant lines from `~/.runelite/logs/client.log` or attach a screenshot.
+      render: text
