@@ -24,9 +24,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
@@ -145,7 +143,7 @@ public class SlayerAdvisorPlugin extends Plugin
 	}
 
 	@Override
-	protected void startUp()
+	protected void startUp() throws Exception
 	{
 		savedLoadouts.clear();
 		savedLoadouts.putAll(storage.loadAllLoadouts());
@@ -184,36 +182,15 @@ public class SlayerAdvisorPlugin extends Plugin
 		});
 	}
 
-	private SlayerAdvisorPanel createPanelOnEdt()
+	private SlayerAdvisorPanel createPanelOnEdt() throws Exception
 	{
 		if (SwingUtilities.isEventDispatchThread())
 		{
 			return new SlayerAdvisorPanel(this, config, itemManager, routeManager, storage);
 		}
-		CompletableFuture<SlayerAdvisorPanel> future = new CompletableFuture<>();
-		SwingUtilities.invokeLater(() -> {
-			try
-			{
-				future.complete(new SlayerAdvisorPanel(this, config, itemManager, routeManager, storage));
-			}
-			catch (Throwable t)
-			{
-				future.completeExceptionally(t);
-			}
-		});
-		try
-		{
-			return future.get();
-		}
-		catch (InterruptedException ex)
-		{
-			Thread.currentThread().interrupt();
-			throw new IllegalStateException("Interrupted creating SlayerAdvisorPanel", ex);
-		}
-		catch (ExecutionException ex)
-		{
-			throw new IllegalStateException("Failed creating SlayerAdvisorPanel", ex.getCause());
-		}
+		final SlayerAdvisorPanel[] holder = new SlayerAdvisorPanel[1];
+		SwingUtilities.invokeAndWait(() -> holder[0] = new SlayerAdvisorPanel(this, config, itemManager, routeManager, storage));
+		return holder[0];
 	}
 
 	@Override
