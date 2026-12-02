@@ -86,14 +86,14 @@ public final class SlayerTaskCatalog
 			return null;
 		}
 		String key = normalize(rawTaskName);
-		SlayerTaskInfo exact = BY_NORMALIZED_NAME.get(key);
+		SlayerTaskInfo exact = lookupWithLeadingTheStripped(key);
 		if (exact != null)
 		{
 			return exact;
 		}
 		if (key.endsWith("s"))
 		{
-			SlayerTaskInfo singular = BY_NORMALIZED_NAME.get(key.substring(0, key.length() - 1));
+			SlayerTaskInfo singular = lookupWithLeadingTheStripped(key.substring(0, key.length() - 1));
 			if (singular != null)
 			{
 				return singular;
@@ -101,7 +101,7 @@ public final class SlayerTaskCatalog
 		}
 		else
 		{
-			SlayerTaskInfo plural = BY_NORMALIZED_NAME.get(key + "s");
+			SlayerTaskInfo plural = lookupWithLeadingTheStripped(key + "s");
 			if (plural != null)
 			{
 				return plural;
@@ -114,6 +114,21 @@ public final class SlayerTaskCatalog
 			{
 				return t;
 			}
+		}
+		return null;
+	}
+
+	@Nullable
+	private static SlayerTaskInfo lookupWithLeadingTheStripped(String normalizedKey)
+	{
+		SlayerTaskInfo hit = BY_NORMALIZED_NAME.get(normalizedKey);
+		if (hit != null)
+		{
+			return hit;
+		}
+		if (normalizedKey.startsWith("the "))
+		{
+			return BY_NORMALIZED_NAME.get(normalizedKey.substring(4));
 		}
 		return null;
 	}
@@ -142,7 +157,7 @@ public final class SlayerTaskCatalog
 			"Any melee / ranged", "None (Earmuffs / Slayer Helm mandatory)", true, false, "", "Beginner",
 			"Twisted Banshees in Catacombs give great early herbs & prayer XP; Slayer Tower for quick kills.",
 			gear(SLAYER_HELM_OR_EARMUFFS), locs(SLAYER_TOWER, CATACOMBS),
-			w(TURAEL, 8, SPRIA, 8, MAZCHNA, 8)));
+			w(TURAEL, 8, SPRIA, 8, MAZCHNA, 8, MORTIMER, 10)));
 
 		list.add(task("bats", "Bats", aliases("Giant bats"), 1, ItemID.SLAYER_GEM, RANGED_CANNON,
 			"Any low-level weapon", "None", false, false, "", "Fast Points",
@@ -178,7 +193,7 @@ public final class SlayerTaskCatalog
 			"Any melee / ranged", "None (bring Antipoison)", true, false, "", "Beginner",
 			"Fast kills in Fremennik Slayer Dungeon or Lumbridge Swamp Caves; bring Antipoison.",
 			gear(ANTIPOISON_OR_VENOM, SLAYER_HELM_BOOST), locs(FREMENNIK_CAVE, LUMBRIDGE_SWAMP_CAVE),
-			w(TURAEL, 8, SPRIA, 8, MAZCHNA, 8)));
+			w(TURAEL, 8, SPRIA, 8, MAZCHNA, 8, MORTIMER, 10)));
 
 		list.add(task("cave-slimes", "Cave slimes", aliases(), 17, ItemID.ANTIVENOM_4, MELEE,
 			"Any melee / ranged", "None (bring Antipoison + Light)", false, false, "", "Beginner",
@@ -208,7 +223,7 @@ public final class SlayerTaskCatalog
 			"Any fast weapon", "None", true, false, "", "Fast Points",
 			"Ground floor of Slayer Tower right by the entrance.",
 			gear(SLAYER_HELM_BOOST), locs(SLAYER_TOWER),
-			w(TURAEL, 8, SPRIA, 8, MAZCHNA, 8)));
+			w(TURAEL, 8, SPRIA, 8, MAZCHNA, 8, MORTIMER, 10)));
 
 		list.add(task("desert-lizards", "Desert lizards", aliases("Lizards", "Sulphur lizards"), 22, ItemID.SLAYER_ICY_WATER, MELEE,
 			"Melee", "None (Ice Cooler mandatory)", false, false, "", "Beginner",
@@ -228,7 +243,7 @@ public final class SlayerTaskCatalog
 			gear(SLAYER_HELM_BOOST), locs(DWARVEN_MINE),
 			w(TURAEL, 7, SPRIA, 7)));
 
-		list.add(task("flesh-crawlers", "Flesh Crawlers", aliases("Flesh crawler"), 1, ItemID.SLAYER_GEM, MELEE,
+		list.add(task("flesh-crawlers", "Flesh Crawlers", aliases("Flesh crawler", "Fleshcrawlers"), 1, ItemID.SLAYER_GEM, MELEE,
 			"Melee / AFK", "None", false, false, "", "AFK",
 			"2nd level of Stronghold of Security; auto-aggressive and drops Ranarr weeds.",
 			gear(SLAYER_HELM_BOOST), locs(STRONGHOLD_SECURITY),
@@ -298,7 +313,7 @@ public final class SlayerTaskCatalog
 			"Melee (Magic-based melee attack)", "Wear Magic defence armour (Dragonhide)", true, false, "", "Beginner",
 			"Fremennik Slayer Dungeon or Smoke Dungeon; wear Dragonhide for Magic defence.",
 			gear(SLAYER_HELM_BOOST), locs(FREMENNIK_CAVE),
-			w(MAZCHNA, 8, VANNAKA, 8)));
+			w(MAZCHNA, 8, VANNAKA, 8, MORTIMER, 10)));
 
 		list.add(task("rats", "Rats", aliases("Giant rats", "Scurrius"), 1, ItemID.SLAYER_GEM, MELEE,
 			"Fast weapon / Spine weapon (Scurrius)", "None (overhead prayers at Scurrius)", false, false, "Scurrius", "Fast Points",
@@ -312,7 +327,7 @@ public final class SlayerTaskCatalog
 			gear(BAG_OF_SALT, SLAYER_HELM_BOOST), locs(FREMENNIK_CAVE, LUMBRIDGE_SWAMP_CAVE),
 			w(MAZCHNA, 8)));
 
-		list.add(task("scorpions", "Scorpions", aliases("Scorpion", "Scorpia"), 1, ItemID.SLAYER_GEM, RANGED_CANNON,
+		list.add(task("scorpions", "Scorpions", aliases("Scorpion"), 1, ItemID.SLAYER_GEM, RANGED_CANNON,
 			"Fast weapon / Magic (Scorpia)", "None", false, false, "Scorpia", "Fast Points",
 			"Al Kharid Mine for Turael/Mazchna, or Scorpion Pit / Scorpia on Wilderness tasks.",
 			gear(SLAYER_HELM_BOOST), locs(AL_KHARID_SCORPIONS, WILDY_OUTDOORS),
@@ -324,7 +339,7 @@ public final class SlayerTaskCatalog
 			gear(SLAYER_HELM_BOOST), locs(CATACOMBS, CANIFIS_GHOULS),
 			w(MAZCHNA, 8, VANNAKA, 8)));
 
-		list.add(task("skeletons", "Skeletons", aliases("Skeleton", "Vet'ion", "Calvar'ion"), 1, ItemID.SLAYER_GEM, MELEE,
+		list.add(task("skeletons", "Skeletons", aliases("Skeleton", "Calvar'ion"), 1, ItemID.SLAYER_GEM, MELEE,
 			"Crush / Salve Amulet", "None", false, false, "Vet'ion / Calvar'ion", "Fast Points",
 			"Catacombs of Kourend / Edgeville Dungeon for normal tasks, or Calvar'ion/Vet'ion on Krystilia.",
 			gear(SLAYER_HELM_BOOST), locs(CATACOMBS, EDGEVILLE_DUNGEON, VARROCK_SEWERS, WILDY_BOSS_CAVES),
@@ -336,7 +351,7 @@ public final class SlayerTaskCatalog
 			gear(SLAYER_HELM_OR_GOGGLES), locs(SOURHOG_CAVE),
 			w(SPRIA, 6)));
 
-		list.add(task("spiders", "Spiders", aliases("Giant spiders", "Sarachnis", "Venenatis", "Spindel"), 1, ItemID.SLAYER_GEM, MELEE,
+		list.add(task("spiders", "Spiders", aliases("Giant spiders", "Sarachnis", "Spindel"), 1, ItemID.SLAYER_GEM, MELEE,
 			"Crush (Sarachnis / Venenatis)", "Protect from Melee/Ranged (bosses)", false, false, "Sarachnis / Spindel / Venenatis", "Fast Points",
 			"Lumbridge/Varrock spiders for Turael, Sarachnis for pet/cudgel, or Spindel/Venenatis on Wilderness.",
 			gear(SLAYER_HELM_BOOST), locs(VARROCK_SEWERS, SARACHNIS, WILDY_BOSS_CAVES),
@@ -367,7 +382,7 @@ public final class SlayerTaskCatalog
 			"Ranged / Cannon / Melee", "Protect from Magic (Nose Peg / Slayer Helm mandatory)", true, true, "", "Great GP",
 			"Stronghold Slayer Cave (cannon) or Slayer Tower; great herb & seed drops (bring Herb Sack).",
 			gear(SLAYER_HELM_OR_NOSEPEG), locs(STRONGHOLD_CAVE, SLAYER_TOWER, CATACOMBS),
-			w(VANNAKA, 8, CHAELDAR, 8, KONAR, 6, NIEVE, 6, DURADEL, 7)));
+			w(VANNAKA, 8, CHAELDAR, 8, KONAR, 6, NIEVE, 6, DURADEL, 7, MORTIMER, 10)));
 
 		list.add(task("ankou", "Ankou", aliases("Ankous"), 1, ItemID.SLAYER_GEM, BURST_BARRAGE,
 			"Burst/Barrage (Catacombs) or Cannon (Wildy)", "Protect from Melee", false, true, "", "Fast Points",
@@ -375,7 +390,7 @@ public final class SlayerTaskCatalog
 			gear(SLAYER_HELM_BOOST), locs(CATACOMBS, STRONGHOLD_SECURITY, WILDY_SLAYER_CAVE),
 			w(VANNAKA, 8, KONAR, 5, NIEVE, 5, DURADEL, 5, KRYSTILIA, 6)));
 
-		list.add(task("aviansies", "Aviansies", aliases("Aviansie", "Kree'arra"), 1, ItemID.SLAYER_GEM, RANGED_CANNON,
+		list.add(task("aviansies", "Aviansies", aliases("Aviansie"), 1, ItemID.SLAYER_GEM, RANGED_CANNON,
 			"Ranged / Chinchompas (Kree'arra)", "Protect from Ranged + God protection items", false, true, "Kree'arra", "Boss Task",
 			"Requires 'Watch the Birdie' unlock; drops noted Addy Bars with Fremennik Hard, or fight Kree'arra.",
 			gear(SLAYER_HELM_BOOST), locs(GOD_WARS, WILDY_GWD),
@@ -385,7 +400,7 @@ public final class SlayerTaskCatalog
 			"Ranged (Knights) / Melee (Regular)", "Protect from Magic (Knights) + Mirror/V's Shield", true, true, "", "Great GP",
 			"Requires 'Basilocked' for Duradel/Nieve/Konar; kill Basilisk Knights in Jormungand's Prison for Basilisk Jaw.",
 			gear(MIRROR_SHIELD, SLAYER_HELM_BOOST), locs(JORMUNGAND, FREMENNIK_CAVE),
-			w(VANNAKA, 8, CHAELDAR, 7, KONAR, 5, NIEVE, 6, DURADEL, 7)));
+			w(VANNAKA, 8, CHAELDAR, 7, KONAR, 5, NIEVE, 6, DURADEL, 7, MORTIMER, 10)));
 
 		list.add(task("black-demons", "Black demons", aliases("Demonic gorillas"), 1, ItemID.ARCLIGHT, DEMONBANE,
 			"Demonbane (Emberlight / Arclight / Scorching Bow)", "Protect from Melee (or switches at Demonic Gorillas)", false, true, "Demonic Gorillas / Skotizo", "Boss Task",
@@ -397,7 +412,7 @@ public final class SlayerTaskCatalog
 			"Cannon + Venator Bow / Melee (Magic-based melee)", "Protect from Melee (or high Magic defence)", true, true, "", "Burst/Fast XP",
 			"Meiyerditch Labs (cannon) is top-tier Slayer XP; Catacombs of Kourend is very AFK with Bonecrusher.",
 			gear(SLAYER_HELM_BOOST), locs(MEIYERDITCH_LAB, CATACOMBS, STRONGHOLD_CAVE, SLAYER_TOWER, IORWERTH_DUNGEON, WILDY_GWD),
-			w(VANNAKA, 8, CHAELDAR, 8, KONAR, 9, NIEVE, 9, DURADEL, 8, KRYSTILIA, 4)));
+			w(VANNAKA, 8, CHAELDAR, 8, KONAR, 9, NIEVE, 9, DURADEL, 8, KRYSTILIA, 4, MORTIMER, 8)));
 
 		list.add(task("blue-dragons", "Blue dragons", aliases("Baby blue dragons", "Vorkath"), 1, ItemID._4DOSE4ANTIDRAGON, DRAGONBANE,
 			"Dragonbane (DHL / DHCB) / Ranged", "Protect from Magic + Antifire/DFS", false, false, "Vorkath", "Boss Task",
@@ -415,7 +430,7 @@ public final class SlayerTaskCatalog
 			"Melee / Cannon", "Protect from Melee (Witchwood Icon + Light mandatory)", true, true, "", "Great GP",
 			"Drops Black Mask (core Ironman grind); always equip Witchwood Icon & carry a lit Light Source.",
 			gear(WITCHWOOD_ICON, LIGHT_SOURCE, SLAYER_HELM_BOOST), locs(MOS_LE_HARMLESS_CAVE),
-			w(CHAELDAR, 10, NIEVE, 5, DURADEL, 4)));
+			w(CHAELDAR, 10, NIEVE, 5, DURADEL, 4, MORTIMER, 10)));
 
 		list.add(task("crocodiles", "Crocodiles", aliases("Crocodile"), 1, ItemID.WATER_SKIN4, RANGED_CANNON,
 			"Ranged / Melee", "None (bring Waterskins)", false, false, "", "Skip/Block",
@@ -424,10 +439,10 @@ public final class SlayerTaskCatalog
 			w(VANNAKA, 6)));
 
 		list.add(task("custodian-stalkers", "Custodian stalkers", aliases("Custodian stalker"), 54, ItemID.SLAYER_HELM_I, MELEE,
-			"Melee / Ranged", "Protect from Melee / Magic", false, false, "", "Great GP",
+			"Melee / Ranged", "Protect from Melee / Magic", true, false, "", "Great GP",
 			"Varlamore Slayer creatures unlocked via Shadows of Custodia.",
 			gear(SLAYER_HELM_BOOST), locs(CUSTODIAN_CAVERN),
-			w(CHAELDAR, 11, NIEVE, 8)));
+			w(CHAELDAR, 11, NIEVE, 8, MORTIMER, 8)));
 
 		list.add(task("dagannoths", "Dagannoths", aliases("Dagannoth", "Dagannoth kings"), 1, ItemID.MCANNONBALL, RANGED_CANNON,
 			"Cannon (Lighthouse) or Tribrid (DKs)", "Protect from Melee / Ranged", false, false, "Dagannoth Kings", "Burst/Fast XP",
@@ -439,7 +454,7 @@ public final class SlayerTaskCatalog
 			"Ice Burst / Barrage (Ancients)", "Protect from Melee (Slayer Helm / Facemask mandatory)", true, true, "", "Burst/Fast XP",
 			"Top-tier Burst/Barrage XP & profit in Catacombs of Kourend or Wilderness Slayer Cave; extend this task.",
 			gear(SLAYER_HELM_OR_FACEMASK), locs(CATACOMBS, WILDY_SLAYER_CAVE),
-			w(VANNAKA, 8, CHAELDAR, 9, KONAR, 6, NIEVE, 6, DURADEL, 5, KRYSTILIA, 5)));
+			w(VANNAKA, 8, CHAELDAR, 9, KONAR, 6, NIEVE, 6, DURADEL, 5, KRYSTILIA, 5, MORTIMER, 8)));
 
 		list.add(task("elves", "Elves", aliases("Iorwerth warriors", "Mourner"), 1, ItemID.SLAYER_HELM_I, RANGED_CANNON,
 			"Cannon + Melee/Ranged (Iorwerth Dungeon)", "Protect from Melee", false, false, "", "Fast Points",
@@ -459,7 +474,7 @@ public final class SlayerTaskCatalog
 			gear(SLAYER_HELM_BOOST), locs(CATACOMBS, STRONGHOLD_CAVE, KARUULM, BRIMHAVEN_DUNGEON, WILDY_OUTDOORS),
 			w(VANNAKA, 7, CHAELDAR, 12, KONAR, 9, NIEVE, 9, DURADEL, 7, KRYSTILIA, 7)));
 
-		list.add(task("greater-demons", "Greater demons", aliases("Tormented demons", "K'ril Tsutsaroth"), 1, ItemID.EMBERLIGHT, DEMONBANE,
+		list.add(task("greater-demons", "Greater demons", aliases("Tormented demons"), 1, ItemID.EMBERLIGHT, DEMONBANE,
 			"Demonbane (Emberlight / Scorching Bow / Purging Staff)", "Protect from Melee (or switches at Tormented Demons)", false, true, "Tormented Demons / K'ril Tsutsaroth", "Great GP",
 			"Kill Tormented Demons for huge Slayer XP + Tormented Synapses, K'ril at GWD, or cannon Chasm of Fire / Wildy Cave.",
 			gear(SLAYER_HELM_BOOST), locs(TORMENTED_TEMPLE, CHASM_OF_FIRE, CATACOMBS, KARUULM, WILDY_SLAYER_CAVE, GOD_WARS, BRIMHAVEN_DUNGEON),
@@ -467,11 +482,11 @@ public final class SlayerTaskCatalog
 
 		list.add(task("gryphons", "Gryphons", aliases("Gryphon", "Shellbane gryphon"), 51, ItemID.SLAYER_HELM_I, MELEE,
 			"Melee / Ranged", "Protect from Melee", false, true, "Shellbane Gryphon", "Boss Task",
-			"Assigned by Vannaka through Duradel; fight Shellbane Gryphon for boss drops.",
+			"Assigned by Vannaka through Duradel & Mortimer; fight Shellbane Gryphon for boss drops.",
 			gear(SLAYER_HELM_BOOST), locs(GRYPHON_PEAK),
-			w(VANNAKA, 10, CHAELDAR, 10, NIEVE, 7, DURADEL, 7)));
+			w(VANNAKA, 10, CHAELDAR, 10, NIEVE, 7, DURADEL, 7, MORTIMER, 10)));
 
-		list.add(task("harpie-bug-swarms", "Harpie Bug Swarms", aliases("Harpie bug swarm"), 33, ItemID.SLAYER_BUGLAN_ON, MELEE,
+		list.add(taskWithWiki("harpie-bug-swarms", "Harpie Bug Swarms", "Harpie Bug Swarm", aliases("Harpie bug swarm"), 33, ItemID.SLAYER_BUGLAN_ON, MELEE,
 			"Melee (1H weapon + Lit Bug Lantern)", "None (Lit Bug Lantern mandatory)", false, false, "", "Beginner",
 			"East of Karamja; requires 33 Firemaking to light Bug Lantern and hold it in your off-hand.",
 			gear(LIT_BUG_LANTERN, SLAYER_HELM_BOOST), locs(KARAMJA_MONKEYS),
@@ -499,13 +514,13 @@ public final class SlayerTaskCatalog
 			"Ranged / Melee with Magic defence", "Protect from Magic or high Magic defence", true, false, "", "Beginner",
 			"Slayer Tower 1st floor; drops Mystic Boots (dark) and Mystic Hat (dark).",
 			gear(SLAYER_HELM_BOOST), locs(SLAYER_TOWER),
-			w(VANNAKA, 8)));
+			w(VANNAKA, 8, MORTIMER, 10)));
 
 		list.add(task("jellies", "Jellies", aliases("Warped jellies"), 52, ItemID.SLAYER_HELM_I, BURST_BARRAGE,
 			"Ice Burst / Barrage (Catacombs / Wildy)", "Protect from Melee (Magic-based melee attack)", true, false, "", "Burst/Fast XP",
 			"Burst Warped Jellies in Catacombs of Kourend or Wilderness Slayer Cave; great Hard Clue drop rate.",
 			gear(SLAYER_HELM_BOOST), locs(CATACOMBS, WILDY_SLAYER_CAVE, FREMENNIK_CAVE),
-			w(VANNAKA, 8, CHAELDAR, 10, KONAR, 6, KRYSTILIA, 5)));
+			w(VANNAKA, 8, CHAELDAR, 10, KONAR, 6, KRYSTILIA, 5, MORTIMER, 10)));
 
 		list.add(task("jungle-horrors", "Jungle horrors", aliases("Jungle horror"), 1, ItemID.SLAYER_GEM, MELEE,
 			"Melee / Cannon", "Protect from Melee", false, false, "", "Beginner",
@@ -513,7 +528,7 @@ public final class SlayerTaskCatalog
 			gear(SLAYER_HELM_BOOST), locs(MOS_LE_HARMLESS_CAVE),
 			w(VANNAKA, 8, CHAELDAR, 10)));
 
-		list.add(task("kalphite", "Kalphite", aliases("Kalphites", "Kalphite queen"), 1, ItemID.KERIS_PARTISAN, RANGED_CANNON,
+		list.add(task("kalphite", "Kalphite", aliases("Kalphites"), 1, ItemID.KERIS_PARTISAN, RANGED_CANNON,
 			"Cannon + Keris Partisan / Melee", "Protect from Melee (Soldiers/Guardians); Antipoison", false, false, "Kalphite Queen", "Fast Points",
 			"Cannon Kalphite Workers in Kalphite Cave for 3-minute tasks, Soldiers for fast XP, or KQ for boss loot.",
 			gear(ANTIPOISON_OR_VENOM, SLAYER_HELM_BOOST), locs(KALPHITE_CAVE, KALPHITE_LAIR),
@@ -523,7 +538,7 @@ public final class SlayerTaskCatalog
 			"Leaf-Bladed Battleaxe / Broad Bolts", "None (Leaf-bladed or Broad ammo mandatory)", true, false, "", "Great GP",
 			"Iorwerth Dungeon (Prifddinas) or Fremennik Slayer Dungeon; good alchs & herbs (bring Herb Sack).",
 			gear(LEAF_BLADED_OR_BROAD, SLAYER_HELM_BOOST), locs(IORWERTH_DUNGEON, FREMENNIK_CAVE),
-			w(VANNAKA, 7, CHAELDAR, 12, KONAR, 3, NIEVE, 3, DURADEL, 4)));
+			w(VANNAKA, 7, CHAELDAR, 12, KONAR, 3, NIEVE, 3, DURADEL, 4, MORTIMER, 10)));
 
 		list.add(task("lesser-demons", "Lesser demons", aliases("Lesser demon"), 1, ItemID.ARCLIGHT, DEMONBANE,
 			"Demonbane / Cannon", "Protect from Melee", false, false, "", "Beginner",
@@ -589,7 +604,7 @@ public final class SlayerTaskCatalog
 			"Leaf-Bladed Battleaxe / Broad Bolts / Magic Dart", "None (Leaf-bladed / Broad mandatory)", true, false, "", "Beginner",
 			"Fremennik Slayer Dungeon; bring Herb Sack for frequent herb drops.",
 			gear(LEAF_BLADED_OR_BROAD, SLAYER_HELM_BOOST), locs(FREMENNIK_CAVE),
-			w(VANNAKA, 8, CHAELDAR, 10, KONAR, 3, NIEVE, 3)));
+			w(VANNAKA, 8, CHAELDAR, 10, KONAR, 3, NIEVE, 3, MORTIMER, 10)));
 
 		list.add(task("vampyres", "Vampyres", aliases("Vyrewatch sentinels", "Vampyre juvinates"), 1, ItemID.BLISTERWOOD_FLAIL, MELEE,
 			"Blisterwood Flail (Vyrewatch Sentinels)", "Protect from Melee (altar next to spot)", false, true, "", "AFK",
@@ -601,7 +616,7 @@ public final class SlayerTaskCatalog
 			"Melee / Ranged (wear Chime on Terrorbirds/Tortoises)", "Protect from Ranged (Terrorbirds) / Melee", false, false, "", "Great GP",
 			"Poison Waste Dungeon (Path of Glouphrie); drops Warped Sceptre.",
 			gear(SLAYER_HELM_BOOST), locs(WARPED_DUNGEON),
-			w(CHAELDAR, 6, KONAR, 4, NIEVE, 6, DURADEL, 8)));
+			w(CHAELDAR, 6, KONAR, 4, NIEVE, 6, DURADEL, 8, MORTIMER, 10)));
 
 		list.add(task("werewolves", "Werewolves", aliases("Werewolf"), 1, ItemID.SLAYER_GEM, MELEE,
 			"Melee / Wolfbane", "None", false, false, "", "Beginner",
@@ -616,19 +631,19 @@ public final class SlayerTaskCatalog
 			"Barrage / Venator Bow / Emberlight", "Protect from Melee (bring Ash Sanctifier)", true, true, "Abyssal Sire", "Burst/Fast XP",
 			"Barrage in Catacombs of Kourend or Wilderness Slayer Cave, Venator Bow in Catacombs, or kill Abyssal Sire.",
 			gear(SLAYER_HELM_BOOST), locs(CATACOMBS, SLAYER_TOWER, ABYSSAL_NEXUS, WILDY_SLAYER_CAVE),
-			w(VANNAKA, 5, CHAELDAR, 12, KONAR, 9, NIEVE, 9, DURADEL, 12, KRYSTILIA, 5)));
+			w(VANNAKA, 5, CHAELDAR, 12, KONAR, 9, NIEVE, 9, DURADEL, 12, KRYSTILIA, 5, MORTIMER, 8)));
 
 		list.add(task("aquanites", "Aquanites", aliases("Aquanite"), 78, ItemID.SLAYER_HELM_I, RANGED_CANNON,
-			"Ranged / Magic Defence", "Protect from Magic", false, false, "", "Great GP",
+			"Ranged / Magic Defence", "Protect from Magic", true, false, "", "Great GP",
 			"Requires Aquanite unlock; use Protect from Magic and Ranged.",
 			gear(SLAYER_HELM_BOOST), locs(AQUANITE_CAVERN),
-			w(NIEVE, 5, DURADEL, 5)));
+			w(NIEVE, 5, DURADEL, 5, MORTIMER, 10)));
 
 		list.add(task("araxytes", "Araxytes", aliases("Araxyte", "Araxxor"), 92, ItemID.SLAYER_HELM_I_ARAXYTE, RANGED_CANNON,
-			"Venator Bow / Cannon (Araxytes) or Crush (Araxxor)", "Protect from Melee + Antivenom+", false, true, "Araxxor", "Boss Task",
+			"Venator Bow / Cannon (Araxytes) or Crush (Araxxor)", "Protect from Melee + Antivenom+", true, true, "Araxxor", "Boss Task",
 			"High-level Venom task in Darkmeyer Araxyte Lair; fight Araxxor for Noxious Halberd & Amulet of Rancour.",
 			gear(ANTIPOISON_OR_VENOM, SLAYER_HELM_BOOST), locs(ARAXYTE_LAIR),
-			w(NIEVE, 8, DURADEL, 10)));
+			w(NIEVE, 8, DURADEL, 10, MORTIMER, 8)));
 
 		list.add(task("black-dragons", "Black dragons", aliases("Baby black dragons", "Brutal black dragons", "King black dragon"), 1, ItemID._4DOSE4ANTIDRAGON, DRAGONBANE,
 			"Dragonbane (DHL / DHCB) / Ranged", "Protect from Magic (Brutals) + Antifire/DFS", false, true, "King Black Dragon", "Fast Points",
@@ -636,7 +651,7 @@ public final class SlayerTaskCatalog
 			gear(DRAGONFIRE_PROTECTION, SLAYER_HELM_BOOST), locs(TAVERLEY_DUNGEON, CATACOMBS, MYTHS_GUILD, KBD_LAIR, WILDY_SLAYER_CAVE),
 			w(KONAR, 6, NIEVE, 6, DURADEL, 9, KRYSTILIA, 4)));
 
-		list.add(task("cave-kraken", "Cave kraken", aliases("Kraken", "Cave krakens"), 87, ItemID.SLAYER_HELM_I, MAGIC,
+		list.add(task("cave-kraken", "Cave kraken", aliases("Cave krakens"), 87, ItemID.SLAYER_HELM_I, MAGIC,
 			"Magic (Trident / Sanguinesti / Tumeken's Shadow)", "None (high Magic defence armour)", false, true, "Kraken Boss", "AFK",
 			"Very chill AFK boss task in Kraken Cove; private instance costs 25k gp (bring Fishing Explosives to wake boss).",
 			gear(SLAYER_HELM_BOOST), locs(KRAKEN_COVE),
@@ -646,13 +661,13 @@ public final class SlayerTaskCatalog
 			"Melee / Cannon (Iorwerth Dungeon)", "Protect from Melee (permanently aggressive)", true, true, "", "Fast Points",
 			"Super fast 10-20 kill point task (or AFK extended) in Iorwerth Dungeon / Mourner Tunnels; drops Dark Bow.",
 			gear(SLAYER_HELM_BOOST), locs(IORWERTH_DUNGEON),
-			w(KONAR, 5, NIEVE, 5, DURADEL, 11)));
+			w(KONAR, 5, NIEVE, 5, DURADEL, 11, MORTIMER, 10)));
 
 		list.add(task("drakes", "Drakes", aliases("Drake"), 84, ItemID.BOOTS_OF_STONE, RANGED_CANNON,
 			"Dragonbane (DHCB / DHL) / Ranged / Melee", "Protect from Ranged + Antifire + Boots of Stone", true, false, "", "Great GP",
 			"Karuulm Slayer Dungeon only; step 1 tile away from orange floor attack; drops Drake's Tooth & Claw.",
 			gear(BOOTS_OF_STONE, DRAGONFIRE_PROTECTION, SLAYER_HELM_BOOST), locs(KARUULM),
-			w(KONAR, 10, NIEVE, 7, DURADEL, 8)));
+			w(KONAR, 10, NIEVE, 7, DURADEL, 8, MORTIMER, 10)));
 
 		list.add(task("fossil-island-wyverns", "Fossil Island Wyverns", aliases("Spitting wyverns", "Taloned wyverns", "Long-tailed wyverns", "Ancient wyverns"), 66, ItemID.WYVERN_SHIELD, MELEE,
 			"Dragonbane (DHL) / Melee / Ranged", "Protect from Melee + Wyvern/Elemental/DFS Shield", false, true, "", "Fast Points",
@@ -660,7 +675,7 @@ public final class SlayerTaskCatalog
 			gear(WYVERN_SHIELD, SLAYER_HELM_BOOST), locs(FOSSIL_WYVERN_CAVE),
 			w(CHAELDAR, 7, KONAR, 5, NIEVE, 5, DURADEL, 7)));
 
-		list.add(task("frost-dragons", "Frost dragons", aliases("Frost dragon"), 70, ItemID._4DOSE4ANTIDRAGON, DRAGONBANE,
+		list.add(task("frost-dragons", "Frost dragons", aliases("Frost dragon"), 1, ItemID._4DOSE4ANTIDRAGON, DRAGONBANE,
 			"Dragonbane (DHL / DHCB) / Fire Magic", "Protect from Magic + Antifire/DFS", false, true, "", "Great GP",
 			"High-value Frost Dragon Bones; bring Antifire and Dragonfire protection.",
 			gear(DRAGONFIRE_PROTECTION, SLAYER_HELM_BOOST), locs(FROST_DRAGON_CAVERN),
@@ -670,13 +685,13 @@ public final class SlayerTaskCatalog
 			"Crush Melee (Bludgeon / Zombie Axe / Scythe)", "None (Guthan's / Blood Fury) + Rock Hammer mandatory", true, true, "Grotesque Guardians", "Great GP",
 			"Great AFK alchables & GP in Slayer Tower basement (unlock Gargoyle Smasher); or fight Grotesque Guardians.",
 			gear(ROCK_HAMMER, SLAYER_HELM_BOOST), locs(SLAYER_TOWER),
-			w(VANNAKA, 5, CHAELDAR, 11, KONAR, 6, NIEVE, 6, DURADEL, 8)));
+			w(VANNAKA, 5, CHAELDAR, 11, KONAR, 6, NIEVE, 6, DURADEL, 8, MORTIMER, 10)));
 
 		list.add(task("hydras", "Hydras", aliases("Alchemical hydra", "Hydra"), 95, ItemID.SLAYER_HELM_I_HYDRA, RANGED_CANNON,
-			"Dragonbane (DHCB / DHL) / Bowfa / Tbow", "Prayer switching (Ranged/Magic) + Antivenom+ + Boots of Stone", false, false, "Alchemical Hydra", "Boss Task",
-			"Konar-exclusive task; Alchemical Hydra is one of the highest GP/hr bosses in OSRS (Hydra Claw & Leather).",
+			"Dragonbane (DHCB / DHL) / Bowfa / Tbow", "Prayer switching (Ranged/Magic) + Antivenom+ + Boots of Stone", true, false, "Alchemical Hydra", "Boss Task",
+			"Konar/Mortimer task; Alchemical Hydra is one of the highest GP/hr bosses in OSRS (Hydra Claw & Leather).",
 			gear(BOOTS_OF_STONE, ANTIPOISON_OR_VENOM, SLAYER_HELM_BOOST), locs(KARUULM),
-			w(KONAR, 10)));
+			w(KONAR, 10, MORTIMER, 10)));
 
 		list.add(task("lizardmen", "Lizardmen", aliases("Lizardman shamans", "Lizardman brutes"), 1, ItemID.ANTIVENOM_4, RANGED_CANNON,
 			"Ranged / Cannon (Canyon) or Bowfa (Shamans)", "Protect from Ranged (Shamans) + Antipoison/Antivenom", false, false, "Lizardman Shamans", "Great GP",
@@ -700,7 +715,7 @@ public final class SlayerTaskCatalog
 			"Ice Burst / Barrage (Ancients)", "Protect from Melee (bring Ash Sanctifier)", true, true, "", "Burst/Fast XP",
 			"S-tier Burst/Barrage XP & alch profit in Catacombs of Kourend or Wilderness Slayer Cave; always extend.",
 			gear(SLAYER_HELM_BOOST), locs(CATACOMBS, WILDY_SLAYER_CAVE, SLAYER_TOWER, IORWERTH_DUNGEON),
-			w(VANNAKA, 5, CHAELDAR, 12, KONAR, 7, NIEVE, 7, DURADEL, 9, KRYSTILIA, 5)));
+			w(VANNAKA, 5, CHAELDAR, 12, KONAR, 7, NIEVE, 7, DURADEL, 9, KRYSTILIA, 5, MORTIMER, 8)));
 
 		list.add(task("red-dragons", "Red dragons", aliases("Baby red dragons", "Brutal red dragons"), 1, ItemID._4DOSE4ANTIDRAGON, DRAGONBANE,
 			"Dragonbane / Ranged", "Antifire + Anti-dragon Shield / DFS", false, false, "", "Skip/Block",
@@ -714,7 +729,7 @@ public final class SlayerTaskCatalog
 			gear(ANTIPOISON_OR_VENOM, SLAYER_HELM_BOOST), locs(SOPHANEM_SCABARITES),
 			w(NIEVE, 4)));
 
-		list.add(task("skeletal-wyverns", "Skeletal Wyverns", aliases("Skeletal wyvern"), 72, ItemID.ELEMENTAL_MIND_SHIELD, DRAGONBANE,
+		list.add(taskWithWiki("skeletal-wyverns", "Skeletal Wyverns", "Skeletal Wyvern", aliases("Skeletal wyvern"), 72, ItemID.ELEMENTAL_MIND_SHIELD, DRAGONBANE,
 			"Dragonbane (DHL / DHCB) / Melee / Ranged", "Protect from Melee + Elemental/Mind/DFS/Wyvern Shield", false, true, "", "Great GP",
 			"Asgarnian Ice Dungeon; always equip Elemental, Mind, DFS, or Wyvern Shield.",
 			gear(WYVERN_SHIELD, SLAYER_HELM_BOOST), locs(ASGARNIAN_ICE_DUNGEON),
@@ -724,7 +739,7 @@ public final class SlayerTaskCatalog
 			"Ice Barrage + Cannon (Smoke Devil Dungeon)", "Protect from Ranged (Slayer Helm / Facemask mandatory)", true, false, "Thermonuclear Smoke Devil", "Burst/Fast XP",
 			"Highest Slayer XP/hr task in OSRS with Cannon + Ice Barrage; or kill Thermy for Occult/Smoke Staff/pet.",
 			gear(SLAYER_HELM_OR_FACEMASK), locs(SMOKE_DEVIL_DUNGEON),
-			w(KONAR, 7, NIEVE, 7, DURADEL, 9)));
+			w(KONAR, 7, NIEVE, 7, DURADEL, 9, MORTIMER, 8)));
 
 		list.add(task("spiritual-creatures", "Spiritual creatures", aliases("Spiritual mages", "Spiritual rangers", "Spiritual warriors"), 63, ItemID.SLAYER_HELM_I, MELEE,
 			"Melee / Ranged (Nex Bank Spiritual Mages)", "Protect from Magic (Mages) + God protection items", false, true, "", "Skip/Block",
@@ -754,7 +769,13 @@ public final class SlayerTaskCatalog
 			"Dragonbane (DHL / DHCB) / Melee / Ranged", "Protect from Magic + Boots of Stone", true, true, "", "AFK",
 			"Karuulm Slayer Dungeon; drops Dragon Harpoon & Dragon Sword; bring Boots of Stone/Brimstone.",
 			gear(BOOTS_OF_STONE, SLAYER_HELM_BOOST), locs(KARUULM),
-			w(CHAELDAR, 6, KONAR, 10, NIEVE, 7, DURADEL, 8)));
+			w(CHAELDAR, 6, KONAR, 10, NIEVE, 7, DURADEL, 8, MORTIMER, 10)));
+
+		list.add(task("venators", "Venators", aliases("Venator"), 74, ItemID.SLAYERGUIDE_VENATOR, MELEE,
+			"Ivandis/Blisterwood Flail or Sunspear", "Protect from Melee", true, true, "", "Great GP",
+			"Vampyrium Slayer creatures unlocked at 74 Slayer; bring an Ivandis/Blisterwood Flail or Sunspear.",
+			gear(BLISTERWOOD_OR_IVANDIS, SLAYER_HELM_BOOST), locs(VAMPYRIUM),
+			w(MORTIMER, 10)));
 
 		list.add(task("bosses", "Bosses", aliases("Boss", "Like a Boss"), 1, ItemID.SLAYER_HELM_I, HYBRID_BOSS,
 			"Boss-Specific Loadout", "Check specific assigned boss", false, false, "Any Boss (3-35 kc)", "Boss Task",
@@ -846,7 +867,7 @@ public final class SlayerTaskCatalog
 
 	private static void registerBossTasks(List<SlayerTaskInfo> list)
 	{
-		list.add(bossTask("boss-alchemical-hydra", "Alchemical Hydra", aliases(), 95, ItemID.SLAYER_HELM_I_HYDRA, RANGED_CANNON,
+		list.add(bossTask("boss-alchemical-hydra", "Alchemical Hydra", aliases("The Alchemical Hydra"), 95, ItemID.SLAYER_HELM_I_HYDRA, RANGED_CANNON,
 			"Ranged / Dragonbane", "Alternate Protect from Ranged & Magic every 3 attacks",
 			"Count 3 attacks per style, lure over chemical vents, bring Antivenom+ & Boots of Stone.",
 			gear(BOOTS_OF_STONE, ANTIPOISON_OR_VENOM, SLAYER_HELM_BOOST), locs(KARUULM)));
@@ -861,7 +882,7 @@ public final class SlayerTaskCatalog
 			"Bring Spectral Spirit Shield (reduces prayer drain) and plenty of Prayer/Restore potions.",
 			gear(SLAYER_HELM_BOOST), locs(CERBERUS_LAIR)));
 
-		list.add(bossTask("boss-abyssal-sire", "Abyssal Sire", aliases(), 85, ItemID.ABYSSAL_WHIP, DEMONBANE,
+		list.add(bossTask("boss-abyssal-sire", "Abyssal Sire", aliases("The Abyssal Sire"), 85, ItemID.ABYSSAL_WHIP, DEMONBANE,
 			"Shadow Spells + Demonbane (Emberlight / Scorching Bow)", "Protect from Melee + Antidote/Antivenom",
 			"Cast Shadow spells (or Scorching Bow spec) to stun, kill 4 respiratory systems, dodge poison pools.",
 			gear(ANTIPOISON_OR_VENOM, SLAYER_HELM_BOOST), locs(ABYSSAL_NEXUS)));
@@ -876,7 +897,7 @@ public final class SlayerTaskCatalog
 			"Slayer Helm or Facemask required; POH pool step-under or Magic freeze method.",
 			gear(SLAYER_HELM_OR_FACEMASK), locs(SMOKE_DEVIL_DUNGEON)));
 
-		list.add(bossTask("boss-kraken", "Kraken", aliases(), 87, ItemID.SLAYER_HELM_I, MAGIC,
+		list.add(bossTask("boss-kraken", "Kraken", aliases("Cave Kraken Boss", "The Cave Kraken Boss"), 87, ItemID.SLAYER_HELM_I, MAGIC,
 			"Magic (Trident / Sang / Shadow)", "High Magic defence (Karil's / Masori)",
 			"Bring Fishing Explosives to wake all tentacles at once in a private instance.",
 			gear(SLAYER_HELM_BOOST), locs(KRAKEN_COVE)));
@@ -901,7 +922,7 @@ public final class SlayerTaskCatalog
 			"Bring Antivenom/Sanfew for Spinolyps and Fremennik Elite for noted Dagannoth bones.",
 			gear(ANTIPOISON_OR_VENOM, SLAYER_HELM_BOOST), locs(WATERBIRTH)));
 
-		list.add(bossTask("boss-kq", "Kalphite Queen", aliases(), 1, ItemID.KERIS_PARTISAN, HYBRID_BOSS,
+		list.add(bossTask("boss-kq", "Kalphite Queen", aliases("The Kalphite Queen"), 1, ItemID.KERIS_PARTISAN, HYBRID_BOSS,
 			"Crush/Keris Partisan (Phase 1) + Ranged (Phase 2)", "Protect from Magic/Ranged + Antipoison",
 			"Bring Ropes (unless Desert Elite) and Keris Partisan of Breaching for Phase 1.",
 			gear(ANTIPOISON_OR_VENOM, SLAYER_HELM_BOOST), locs(KALPHITE_LAIR)));
@@ -921,17 +942,17 @@ public final class SlayerTaskCatalog
 			"Slayer Helm works on all Inferno waves and Zuk (+100,000 bonus Slayer XP).",
 			gear(SLAYER_HELM_BOOST), locs(MOR_UL_REK)));
 
-		list.add(bossTask("boss-gwd", "God Wars Bosses", aliases("General Graardor", "Kree'arra", "K'ril Tsutsaroth", "Commander Zilyana"), 1, ItemID.SLAYER_HELM_I, HYBRID_BOSS,
+		list.add(bossTaskWithWiki("boss-gwd", "God Wars Bosses", "God Wars Dungeon", aliases("General Graardor", "Kree'arra", "K'ril Tsutsaroth", "Commander Zilyana"), 1, ItemID.SLAYER_HELM_I, HYBRID_BOSS,
 			"Boss-Specific (Bowfa / Shadow / Demonbane / Chins)", "God protection items + Boss overheads",
 			"Bring Ecumenical Key or kill count + matching god protection items.",
 			gear(SLAYER_HELM_BOOST), locs(GOD_WARS)));
 
-		list.add(bossTask("boss-wildy", "Wilderness Bosses", aliases("Callisto", "Venenatis", "Vet'ion", "Scorpia", "Chaos Elemental", "Chaos Fanatic", "Crazy Archaeologist", "Artio", "Spindel", "Calvar'ion"), 1, ItemID.LOOTING_BAG_OPEN, HYBRID_BOSS,
+		list.add(bossTask("boss-wildy", "Wilderness Bosses", aliases("Callisto", "Venenatis", "Vet'ion", "Scorpia", "Chaos Elemental", "The Chaos Elemental", "Chaos Fanatic", "The Chaos Fanatic", "Crazy Archaeologist", "Artio", "Spindel", "Calvar'ion"), 1, ItemID.LOOTING_BAG_OPEN, HYBRID_BOSS,
 			"Wilderness Weapons (Viggora's / Webweaver / Accursed)", "Boss overheads (bring Seed Pod escape)",
 			"Singles+ variants (Artio, Spindel, Calvar'ion) are much safer for solo Slayer.",
 			gear(LOOTING_BAG, SLAYER_HELM_BOOST), locs(WILDY_BOSS_CAVES, WILDY_OUTDOORS)));
 
-		list.add(bossTask("boss-dt2", "Desert Treasure II Bosses", aliases("Vardorvis", "Duke Sucellus", "The Leviathan", "The Whisperer"), 1, ItemID.SLAYER_HELM_I, HYBRID_BOSS,
+		list.add(bossTaskWithWiki("boss-dt2", "Desert Treasure II Bosses", "Desert Treasure II - The Fallen Empire", aliases("Vardorvis", "Duke Sucellus", "The Leviathan", "The Whisperer"), 1, ItemID.SLAYER_HELM_I, HYBRID_BOSS,
 			"Slash (Vardorvis) / Demonbane (Duke) / Ranged (Leviathan) / Magic (Whisperer)", "Boss-specific prayer switches",
 			"Requires Desert Treasure II; Ring of Shadows teleports directly to each boss.",
 			gear(SLAYER_HELM_BOOST), locs(DT2_BOSSES)));
@@ -954,12 +975,17 @@ public final class SlayerTaskCatalog
 		list.add(bossTask("boss-deranged", "Deranged Archaeologist", aliases(), 1, ItemID.SLAYER_HELM_I, MAGIC,
 			"Magic (Trident / Iban Blast)", "Protect from Ranged (dodge special books)",
 			"Fossil Island Swamp; drops Black d'hide body and Steel Ring.",
-			gear(SLAYER_HELM_BOOST), locs(FOSSIL_WYVERN_CAVE)));
+			gear(SLAYER_HELM_BOOST), locs(FOSSIL_TAR_SWAMP)));
 
 		list.add(bossTask("boss-shellbane", "Shellbane Gryphon", aliases(), 51, ItemID.SLAYER_HELM_I, MELEE,
 			"Melee / Ranged", "Protect from Melee",
 			"Boss variant of Gryphons.",
 			gear(SLAYER_HELM_BOOST), locs(GRYPHON_PEAK)));
+
+		list.add(bossTask("boss-maggot-king", "The Maggot King", aliases("Maggot King"), 1, ItemID.MAGGOTKINGPET, HYBRID_BOSS,
+			"Blisterwood/Ivandis Flail or Sunspear + Ranged", "Protect from Melee / Prayer switches",
+			"Assigned as a Boss task; fight The Maggot King in Vampyrium.",
+			gear(BLISTERWOOD_OR_IVANDIS, SLAYER_HELM_BOOST), locs(VAMPYRIUM)));
 	}
 
 	private static SlayerTaskInfo task(
@@ -980,9 +1006,33 @@ public final class SlayerTaskCatalog
 		List<SlayerLocation> locations,
 		Map<SlayerMaster, Integer> weights)
 	{
+		return taskWithWiki(id, displayName, null, aliases, slayerLevel, iconItemId, style, weakness, prayerHint,
+			hasSuperior, extendable, bossAlt, strategyTag, tips, gear, locations, weights);
+	}
+
+	private static SlayerTaskInfo taskWithWiki(
+		String id,
+		String displayName,
+		@Nullable String wikiPageTitle,
+		List<String> aliases,
+		int slayerLevel,
+		int iconItemId,
+		CombatStyleRecommendation style,
+		String weakness,
+		String prayerHint,
+		boolean hasSuperior,
+		boolean extendable,
+		String bossAlt,
+		String strategyTag,
+		String tips,
+		List<RequiredGearRule> gear,
+		List<SlayerLocation> locations,
+		Map<SlayerMaster, Integer> weights)
+	{
 		return SlayerTaskInfo.builder()
 			.id(id)
 			.displayName(displayName)
+			.wikiPageTitle(wikiPageTitle)
 			.aliases(aliases)
 			.slayerLevel(slayerLevel)
 			.iconItemId(iconItemId)
@@ -1013,7 +1063,24 @@ public final class SlayerTaskCatalog
 		List<RequiredGearRule> gear,
 		List<SlayerLocation> locations)
 	{
-		return task(id, displayName, aliases, slayerLevel, iconItemId, style, weakness, prayerHint,
+		return bossTaskWithWiki(id, displayName, null, aliases, slayerLevel, iconItemId, style, weakness, prayerHint, tips, gear, locations);
+	}
+
+	private static SlayerTaskInfo bossTaskWithWiki(
+		String id,
+		String displayName,
+		@Nullable String wikiPageTitle,
+		List<String> aliases,
+		int slayerLevel,
+		int iconItemId,
+		CombatStyleRecommendation style,
+		String weakness,
+		String prayerHint,
+		String tips,
+		List<RequiredGearRule> gear,
+		List<SlayerLocation> locations)
+	{
+		return taskWithWiki(id, displayName, wikiPageTitle, aliases, slayerLevel, iconItemId, style, weakness, prayerHint,
 			false, false, displayName, "Boss Task", tips, gear, locations, Collections.emptyMap());
 	}
 

@@ -6,6 +6,7 @@ import com.slayeradvisor.data.SlayerMaster;
 import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -49,9 +50,13 @@ public class SlayerRouteManager
 	@Nullable
 	private volatile WorldPoint activeTargetPoint;
 
+	private final Object mapLock = new Object();
+	private final AtomicLong routeGeneration = new AtomicLong();
+
 	private WorldMapPoint mapPoint;
 	private volatile boolean shortestPathActive;
-	private boolean ownsHintArrow;
+	private volatile boolean ownsHintArrow;
+	private volatile boolean running = true;
 
 	@Inject
 	public SlayerRouteManager(
@@ -122,6 +127,8 @@ public class SlayerRouteManager
 			clearRoute();
 			return;
 		}
+		this.running = true;
+		this.routeGeneration.incrementAndGet();
 		this.activeTargetName = targetName;
 		this.activeTargetPoint = target;
 
@@ -140,6 +147,7 @@ public class SlayerRouteManager
 
 	public void clearRoute()
 	{
+		this.routeGeneration.incrementAndGet();
 		this.activeTargetName = null;
 		this.activeTargetPoint = null;
 		clearMapPin();
@@ -149,11 +157,24 @@ public class SlayerRouteManager
 
 	public void onConfigUpdated()
 	{
-		if (activeTargetPoint == null)
+		WorldPoint target = activeTargetPoint;
+		if (target == null)
 		{
+			if (!config.routeWithShortestPath())
+			{
+				clearShortestPath();
+			}
 			return;
 		}
 		refreshMapPin();
+		if (config.routeWithShortestPath())
+		{
+			dispatchShortestPath(target);
+		}
+		else
+		{
+			clearShortestPath();
+		}
 		if (!config.showHintArrow())
 		{
 			clearOwnedHintArrow();
@@ -223,30 +244,42 @@ public class SlayerRouteManager
 
 	public void shutDown()
 	{
+		running = false;
 		clearRoute();
 	}
 
 	private void refreshMapPin()
 	{
-		clearMapPin();
-		WorldPoint target = activeTargetPoint;
-		if (target == null || !config.showWorldMapPin())
+		synchronized (mapLock)
 		{
-			return;
+			clearMapPinLocked();
+			WorldPoint target = activeTargetPoint;
+			if (target == null || !config.showWorldMapPin())
+			{
+				return;
+			}
+			String label = activeTargetName != null ? activeTargetName : "Slayer Destination";
+			mapPoint = WorldMapPoint.builder()
+				.worldPoint(target)
+				.image(mapPinImage)
+				.tooltip("Slayer Advisor: " + label)
+				.name(label)
+				.jumpOnClick(true)
+				.snapToEdge(true)
+				.build();
+			worldMapPointManager.add(mapPoint);
 		}
-		String label = activeTargetName != null ? activeTargetName : "Slayer Destination";
-		mapPoint = WorldMapPoint.builder()
-			.worldPoint(target)
-			.image(mapPinImage)
-			.tooltip("Slayer Advisor: " + label)
-			.name(label)
-			.jumpOnClick(true)
-			.snapToEdge(true)
-			.build();
-		worldMapPointManager.add(mapPoint);
 	}
 
 	private void clearMapPin()
+	{
+		synchronized (mapLock)
+		{
+			clearMapPinLocked();
+		}
+	}
+
+	private void clearMapPinLocked()
 	{
 		if (mapPoint != null)
 		{
@@ -257,7 +290,12 @@ public class SlayerRouteManager
 
 	private void dispatchShortestPath(WorldPoint target)
 	{
+		final long gen = routeGeneration.get();
 		clientThread.invokeLater(() -> {
+			if (!running || routeGeneration.get() != gen || !target.equals(activeTargetPoint) || !config.routeWithShortestPath())
+			{
+				return;
+			}
 			Map<String, Object> data = new HashMap<>();
 			data.put("target", target);
 			Player player = client.getLocalPlayer();

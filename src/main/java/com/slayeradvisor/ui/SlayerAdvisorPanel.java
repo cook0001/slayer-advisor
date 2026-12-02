@@ -57,6 +57,7 @@ import javax.swing.JTextField;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
@@ -100,7 +101,7 @@ public class SlayerAdvisorPanel extends PluginPanel
 	private final JPanel contentRoot = new JPanel(new BorderLayout());
 
 	// Persistent search inputs so typing never loses focus across refreshes
-	private final JTextField taskSearchField = new PlaceholderTextField("Search 139 tasks...");
+	private final JTextField taskSearchField = new PlaceholderTextField("Search " + SlayerTaskCatalog.all().size() + " tasks...");
 	private final JTextField weightsSearchField = new PlaceholderTextField("Filter master tasks...");
 	private final JComboBox<SlayerTaskInfo> taskPickerCombo = new JComboBox<>();
 	private final JComboBox<SlayerMaster> masterCombo = new JComboBox<>(SlayerMaster.values());
@@ -258,7 +259,7 @@ public class SlayerAdvisorPanel extends PluginPanel
 
 	private void initSearchListeners()
 	{
-		styleTextField(taskSearchField, "Search any of 139 Slayer tasks...");
+		styleTextField(taskSearchField, "Search any of " + SlayerTaskCatalog.all().size() + " Slayer tasks...");
 		taskSearchField.getDocument().addDocumentListener(new SimpleDocListener(() -> {
 			populateTaskCombo(taskSearchField.getText());
 			if (taskPickerCombo.getItemCount() > 0)
@@ -1144,7 +1145,7 @@ public class SlayerAdvisorPanel extends PluginPanel
 		);
 		routeBtn.addActionListener(e -> {
 			plugin.routeToLocation(task, loc);
-			showToast(routeManager.isShortestPathAvailable()
+			showToast(config.routeWithShortestPath() && routeManager.isShortestPathAvailable()
 				? "Shortest Path -> " + loc.getName()
 				: "Pinned " + loc.getName() + " on map");
 		});
@@ -1413,12 +1414,14 @@ public class SlayerAdvisorPanel extends PluginPanel
 	private void setScaledItemIcon(JLabel label, int itemId, int size)
 	{
 		AsyncBufferedImage img = itemManager.getImage(itemId);
-		Runnable apply = () -> {
+		if (img == null)
+		{
+			return;
+		}
+		img.onLoaded(() -> {
 			Image scaled = img.getScaledInstance(size, size, Image.SCALE_SMOOTH);
-			label.setIcon(new ImageIcon(scaled));
-		};
-		apply.run();
-		img.onLoaded(apply);
+			SwingUtilities.invokeLater(() -> label.setIcon(new ImageIcon(scaled)));
+		});
 	}
 
 	private static Color statusColor(RuleCheckResult check)

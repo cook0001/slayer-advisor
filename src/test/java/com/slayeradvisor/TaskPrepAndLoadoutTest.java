@@ -5,6 +5,7 @@ import com.slayeradvisor.data.RequiredGearRule;
 import com.slayeradvisor.data.SlayerMaster;
 import com.slayeradvisor.data.SlayerTaskCatalog;
 import com.slayeradvisor.data.SlayerTaskInfo;
+import com.slayeradvisor.logic.LiveSlayerDetector;
 import com.slayeradvisor.logic.LoadoutStorage;
 import com.slayeradvisor.logic.SlayerSessionStats;
 import com.slayeradvisor.logic.TaskPrepEvaluator;
@@ -19,6 +20,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
 
@@ -212,6 +214,25 @@ public class TaskPrepAndLoadoutTest
 		assertEquals("abyssal_demons", resetSnap.getTaskKey());
 		assertEquals(0, resetSnap.getKillsCompleted());
 		assertEquals(0, resetSnap.getSuperiorsSpawned());
+
+		// Completing the final kill when game clears task key to "" still credits remaining kill
+		stats.onTaskUpdate("abyssal_demons", 1, 150, t0 + 180_000L);
+		assertEquals(149, stats.snapshot(t0 + 180_000L).getKillsCompleted());
+		stats.onTaskUpdate("", 0, 0, t0 + 182_000L);
+		assertEquals(150, stats.snapshot(t0 + 182_000L).getKillsCompleted());
+	}
+
+	@Test
+	public void liveDetectorHelpersSkipNotedInventoryAndApplySizeModifiers()
+	{
+		assertTrue(LiveSlayerDetector.isNotedInventoryItem(InventoryID.INV, 4151));
+		assertFalse(LiveSlayerDetector.isNotedInventoryItem(InventoryID.INV, -1));
+		assertFalse(LiveSlayerDetector.isNotedInventoryItem(InventoryID.BANK, 4151));
+
+		assertEquals(175, LiveSlayerDetector.applyTaskSizeModifier(150, 150, 2, 25, false));
+		assertEquals(125, LiveSlayerDetector.applyTaskSizeModifier(150, 100, 2, 25, true));
+		assertEquals(140, LiveSlayerDetector.applyTaskSizeModifier(150, 140, 2, 25, true));
+		assertEquals(150, LiveSlayerDetector.applyTaskSizeModifier(150, 150, 1, 25, false));
 	}
 
 	@Test

@@ -428,9 +428,19 @@ public final class SlayerLocations
 		"Deep Wilderness (36-43); bring Antifire & Magic/Ranged safespot gear.");
 
 	public static final SlayerLocation DT2_BOSSES = loc(
-		"Desert Treasure II Bosses", "DT2", 2900, 3400, 0,
+		"The Stranglewood / DT2 Bosses", "Stranglewood", 1162, 3379, 0,
 		"Ring of Shadows Teleports", false, false, false, false, true,
 		"Vardorvis (Stranglewood), Duke Sucellus (Weiss), Leviathan (Scar), Whisperer (Lassar).");
+
+	public static final SlayerLocation FOSSIL_TAR_SWAMP = loc(
+		"Fossil Island Tar Swamp (Deranged Archaeologist)", "Fossil Island", 3683, 3706, 0,
+		"Digsite Pendant -> Sticky Swamp Mushtree", false, false, false, false, true,
+		"South end of Fossil Island Tar Swamp; dodge exploding special books.");
+
+	public static final SlayerLocation VAMPYRIUM = loc(
+		"Vampyrium (Venators / Maggot King)", "Vampyrium", 2603, 7808, 0,
+		"Drakan's Medallion / Vampyrium", false, false, false, false, true,
+		"Requires The Blood Moon Rises; bring Ivandis Flail, Blisterwood Flail, or Sunspear.");
 
 	public static final SlayerLocation BARROWS = loc(
 		"Barrows Mounds", "Barrows", 3565, 3306, 0,

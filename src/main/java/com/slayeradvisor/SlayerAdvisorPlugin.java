@@ -24,7 +24,9 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
@@ -41,9 +43,11 @@ import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.VarbitChanged;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
@@ -60,7 +64,7 @@ import net.runelite.client.util.ImageUtil;
 @Slf4j
 @PluginDescriptor(
 	name = "Slayer Advisor",
-	description = "Live Slayer assistant covering all 9 masters: required gear & immunity checks, bank highlights, remembered per-task loadouts, Shortest Path routing, and block/skip weight calculator",
+	description = "Live Slayer assistant covering all 10 masters: required gear & immunity checks, bank highlights, remembered per-task loadouts, Shortest Path routing, and block/skip weight calculator",
 	tags = {"slayer", "task", "konar", "gear", "loadout", "bank", "weights", "block", "routing"}
 )
 public class SlayerAdvisorPlugin extends Plugin
@@ -114,12 +118,18 @@ public class SlayerAdvisorPlugin extends Plugin
 	@Nullable
 	private volatile TaskPrepReport liveTaskPrepReport;
 
+	@Getter
+	@Nullable
+	private volatile TaskPrepReport bankHighlightPrepReport;
+
 	private final Map<String, TaskLoadout> savedLoadouts = new ConcurrentHashMap<>();
 	private final Map<SlayerMaster, Set<String>> blockedByMaster = new EnumMap<>(SlayerMaster.class);
 	private final Map<SlayerMaster, Set<String>> skippedByMaster = new EnumMap<>(SlayerMaster.class);
 	private final Map<Integer, Integer> cachedBankCounts = new HashMap<>();
 	private final SlayerSessionStats sessionStats = new SlayerSessionStats();
+	private final Object stateLock = new Object();
 
+	private volatile boolean running;
 	private volatile String manualSelectedTaskId;
 	private String lastLiveTaskKey = "";
 	private long lastAccountHash = -1L;
@@ -151,7 +161,8 @@ public class SlayerAdvisorPlugin extends Plugin
 			}
 		}
 
-		panel = new SlayerAdvisorPanel(this, config, itemManager, routeManager, storage);
+		running = true;
+		panel = createPanelOnEdt();
 		BufferedImage icon = ImageUtil.loadImageResource(SlayerAdvisorPlugin.class, "/com/slayeradvisor/icon.png");
 		navButton = NavigationButton.builder()
 			.tooltip("Slayer Advisor")
@@ -165,12 +176,50 @@ public class SlayerAdvisorPlugin extends Plugin
 		overlayManager.add(hudOverlay);
 
 		stateDirty = true;
-		clientThread.invokeLater(this::refreshLiveStateNow);
+		clientThread.invokeLater(() -> {
+			if (running)
+			{
+				refreshLiveStateNow();
+			}
+		});
+	}
+
+	private SlayerAdvisorPanel createPanelOnEdt()
+	{
+		if (SwingUtilities.isEventDispatchThread())
+		{
+			return new SlayerAdvisorPanel(this, config, itemManager, routeManager, storage);
+		}
+		CompletableFuture<SlayerAdvisorPanel> future = new CompletableFuture<>();
+		SwingUtilities.invokeLater(() -> {
+			try
+			{
+				future.complete(new SlayerAdvisorPanel(this, config, itemManager, routeManager, storage));
+			}
+			catch (Throwable t)
+			{
+				future.completeExceptionally(t);
+			}
+		});
+		try
+		{
+			return future.get();
+		}
+		catch (InterruptedException ex)
+		{
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException("Interrupted creating SlayerAdvisorPanel", ex);
+		}
+		catch (ExecutionException ex)
+		{
+			throw new IllegalStateException("Failed creating SlayerAdvisorPanel", ex.getCause());
+		}
 	}
 
 	@Override
 	protected void shutDown()
 	{
+		running = false;
 		overlayManager.remove(bankOverlay);
 		overlayManager.remove(hudOverlay);
 
@@ -179,23 +228,28 @@ public class SlayerAdvisorPlugin extends Plugin
 			clientToolbar.removeNavigation(navButton);
 			navButton = null;
 		}
-		if (panel != null)
+		final SlayerAdvisorPanel panelToDispose = panel;
+		panel = null;
+		if (panelToDispose != null)
 		{
-			panel.dispose();
-			panel = null;
+			SwingUtilities.invokeLater(panelToDispose::dispose);
 		}
 
 		routeManager.shutDown();
-		cachedBankCounts.clear();
+		synchronized (stateLock)
+		{
+			cachedBankCounts.clear();
+			activePrepReport = null;
+			liveTaskPrepReport = null;
+			bankHighlightPrepReport = null;
+			liveState = LiveSlayerState.loggedOut();
+			manualSelectedTaskId = null;
+			lastLiveTaskKey = "";
+			lastAccountHash = -1L;
+			lastSlayerXp = -1;
+			lastBankOpen = false;
+		}
 		sessionStats.clearAll();
-		activePrepReport = null;
-		liveTaskPrepReport = null;
-		liveState = LiveSlayerState.loggedOut();
-		manualSelectedTaskId = null;
-		lastLiveTaskKey = "";
-		lastAccountHash = -1L;
-		lastSlayerXp = -1;
-		lastBankOpen = false;
 	}
 
 	@Subscribe
@@ -204,12 +258,14 @@ public class SlayerAdvisorPlugin extends Plugin
 		GameState gs = event.getGameState();
 		if (gs == GameState.LOGIN_SCREEN || gs == GameState.CONNECTION_LOST)
 		{
-			cachedBankCounts.clear();
-			lastSlayerXp = -1;
-			lastBankOpen = false;
-			lastAccountHash = -1L;
-			liveState = LiveSlayerState.loggedOut();
-			recomputePrepReport();
+			synchronized (stateLock)
+			{
+				cachedBankCounts.clear();
+				lastSlayerXp = -1;
+				lastBankOpen = false;
+				liveState = LiveSlayerState.loggedOut();
+				recomputePrepReportLocked();
+			}
 			schedulePanelRefresh();
 		}
 		else if (gs == GameState.LOGGED_IN)
@@ -303,18 +359,7 @@ public class SlayerAdvisorPlugin extends Plugin
 		routeManager.onGameTick();
 		tickCounter++;
 
-		long accountHash = client.getAccountHash();
-		if (accountHash != -1L && lastAccountHash != -1L && accountHash != lastAccountHash)
-		{
-			cachedBankCounts.clear();
-			sessionStats.clearAll();
-			lastSlayerXp = -1;
-			stateDirty = true;
-		}
-		if (accountHash != -1L)
-		{
-			lastAccountHash = accountHash;
-		}
+		checkAccountSwitch();
 
 		boolean bankOpenNow = isBankWidgetOpen();
 		if (bankOpenNow != lastBankOpen)
@@ -341,11 +386,50 @@ public class SlayerAdvisorPlugin extends Plugin
 		}
 	}
 
+	private void checkAccountSwitch()
+	{
+		long accountHash = client.getAccountHash();
+		if (accountHash == -1L)
+		{
+			return;
+		}
+		synchronized (stateLock)
+		{
+			if (lastAccountHash != -1L && accountHash != lastAccountHash)
+			{
+				cachedBankCounts.clear();
+				sessionStats.clearAll();
+				lastSlayerXp = -1;
+				stateDirty = true;
+			}
+			lastAccountHash = accountHash;
+		}
+	}
+
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
 		if (!LoadoutStorage.CONFIG_GROUP.equals(event.getGroup()))
 		{
+			return;
+		}
+		String key = event.getKey();
+		if (key != null && (key.startsWith("saved_loadouts")
+			|| key.startsWith("blocked_tasks_")
+			|| key.startsWith("skipped_tasks_")
+			|| key.startsWith("ui_")))
+		{
+			return;
+		}
+		if ("defaultMaster".equals(key))
+		{
+			stateDirty = true;
+			clientThread.invokeLater(() -> {
+				if (running)
+				{
+					refreshLiveStateNow();
+				}
+			});
 			return;
 		}
 		routeManager.onConfigUpdated();
@@ -372,44 +456,64 @@ public class SlayerAdvisorPlugin extends Plugin
 
 	private boolean isBankWidgetOpen()
 	{
-		return client.getWidget(net.runelite.api.gameval.InterfaceID.Bankmain.ITEMS) != null
-			&& !client.getWidget(net.runelite.api.gameval.InterfaceID.Bankmain.ITEMS).isHidden();
+		Widget items = client.getWidget(InterfaceID.Bankmain.ITEMS);
+		return items != null && !items.isHidden();
 	}
 
 	private void refreshLiveStateNow()
 	{
-		LiveSlayerState next = LiveSlayerDetector.readLiveState(client, itemManager, config.defaultMaster(), cachedBankCounts);
-		this.liveState = next;
-		this.lastBankOpen = next.isBankOpen();
-
-		if (next.isLoggedIn() && lastSlayerXp < 0)
+		if (!running)
 		{
-			lastSlayerXp = client.getSkillExperience(Skill.SLAYER);
+			return;
 		}
-
-		String newTaskKey = next.hasActiveTask() ? next.getActiveTaskKey() : "";
-		if (!newTaskKey.isEmpty() && !newTaskKey.equals(lastLiveTaskKey))
+		checkAccountSwitch();
+		LiveSlayerState next;
+		synchronized (stateLock)
 		{
-			// Snap back to the newly assigned live task automatically
-			manualSelectedTaskId = null;
+			next = LiveSlayerDetector.readLiveState(client, itemManager, config.defaultMaster(), cachedBankCounts);
+			this.liveState = next;
+			this.lastBankOpen = next.isBankOpen();
+
+			if (next.isLoggedIn() && lastSlayerXp < 0)
+			{
+				lastSlayerXp = client.getSkillExperience(Skill.SLAYER);
+			}
+
+			String newTaskKey = next.hasActiveTask() ? next.getActiveTaskKey() : "";
+			if (!newTaskKey.isEmpty() && !newTaskKey.equals(lastLiveTaskKey))
+			{
+				// Snap back to the newly assigned live task automatically
+				manualSelectedTaskId = null;
+			}
+			lastLiveTaskKey = newTaskKey;
+
+			sessionStats.onTaskUpdate(newTaskKey, next.getRemainingKills(), next.getInitialKills(), System.currentTimeMillis());
+
+			recomputePrepReportLocked();
 		}
-		lastLiveTaskKey = newTaskKey;
-
-		sessionStats.onTaskUpdate(newTaskKey, next.getRemainingKills(), next.getInitialKills(), System.currentTimeMillis());
-
-		recomputePrepReport();
 		schedulePanelRefresh();
 	}
 
 	private void recomputePrepReport()
 	{
-		SlayerTaskInfo selected = getSelectedTask();
+		synchronized (stateLock)
+		{
+			recomputePrepReportLocked();
+		}
+	}
+
+	private void recomputePrepReportLocked()
+	{
+		LiveSlayerState state = this.liveState;
+		SlayerTaskInfo selected = getSelectedTask(state);
 		TaskPrepReport selectedReport = selected != null
-			? TaskPrepEvaluator.evaluate(selected, liveState, savedLoadouts.get(selected.getId()))
+			? TaskPrepEvaluator.evaluate(selected, state, savedLoadouts.get(selected.getId()))
 			: null;
 		activePrepReport = selectedReport;
+		bankHighlightPrepReport = (state.hasActiveTask() || manualSelectedTaskId != null)
+			? selectedReport
+			: null;
 
-		LiveSlayerState state = liveState;
 		SlayerTaskInfo liveTask = state.hasActiveTask() ? state.getResolvedTask() : null;
 		if (liveTask == null)
 		{
@@ -427,6 +531,11 @@ public class SlayerAdvisorPlugin extends Plugin
 
 	public SlayerTaskInfo getSelectedTask()
 	{
+		return getSelectedTask(liveState);
+	}
+
+	private SlayerTaskInfo getSelectedTask(LiveSlayerState state)
+	{
 		String manualId = manualSelectedTaskId;
 		if (manualId != null)
 		{
@@ -436,7 +545,6 @@ public class SlayerAdvisorPlugin extends Plugin
 				return manual;
 			}
 		}
-		LiveSlayerState state = liveState;
 		if (state.hasActiveTask() && state.getResolvedTask() != null)
 		{
 			return state.getResolvedTask();
@@ -448,7 +556,7 @@ public class SlayerAdvisorPlugin extends Plugin
 	public boolean isViewingActiveLiveTask()
 	{
 		LiveSlayerState state = liveState;
-		SlayerTaskInfo selected = getSelectedTask();
+		SlayerTaskInfo selected = getSelectedTask(state);
 		return state.hasActiveTask()
 			&& state.getResolvedTask() != null
 			&& selected != null
@@ -475,18 +583,17 @@ public class SlayerAdvisorPlugin extends Plugin
 		return taskId != null ? savedLoadouts.get(taskId) : null;
 	}
 
-	public int getSavedLoadoutCount()
-	{
-		return savedLoadouts.size();
-	}
-
 	public void captureLoadoutForTask(SlayerTaskInfo task, Consumer<TaskLoadout> onCompleteEdt)
 	{
-		if (task == null)
+		if (task == null || !running)
 		{
 			return;
 		}
 		clientThread.invokeLater(() -> {
+			if (!running)
+			{
+				return;
+			}
 			TaskLoadout captured = LiveSlayerDetector.captureCurrentLoadout(client, itemManager, task.getId());
 			if (captured != null)
 			{

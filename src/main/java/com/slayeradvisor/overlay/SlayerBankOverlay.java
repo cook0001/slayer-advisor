@@ -54,7 +54,7 @@ public class SlayerBankOverlay extends WidgetItemOverlay
 			return;
 		}
 
-		TaskPrepReport report = plugin.getActivePrepReport();
+		TaskPrepReport report = plugin.getBankHighlightPrepReport();
 		if (report == null)
 		{
 			return;

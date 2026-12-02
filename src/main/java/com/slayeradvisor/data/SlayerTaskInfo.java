@@ -12,6 +12,7 @@ public class SlayerTaskInfo
 {
 	String id;
 	String displayName;
+	String wikiPageTitle;
 	@Builder.Default
 	List<String> aliases = Collections.emptyList();
 	int slayerLevel;
@@ -43,7 +44,10 @@ public class SlayerTaskInfo
 
 	public String getWikiUrl()
 	{
-		String slug = displayName.replace(' ', '_');
+		String title = (wikiPageTitle != null && !wikiPageTitle.trim().isEmpty())
+			? wikiPageTitle.trim()
+			: displayName;
+		String slug = title.replace(' ', '_');
 		return "https://oldschool.runescape.wiki/w/" + slug;
 	}
 }

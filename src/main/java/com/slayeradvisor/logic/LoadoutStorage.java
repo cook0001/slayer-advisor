@@ -212,9 +212,4 @@ public class LoadoutStorage
 		}
 		return sb.toString();
 	}
-
-	public static Map<String, TaskLoadout> emptyMap()
-	{
-		return Collections.emptyMap();
-	}
 }

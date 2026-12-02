@@ -18,6 +18,7 @@ import net.runelite.api.EnumComposition;
 import net.runelite.api.EnumID;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
+import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.Player;
 import net.runelite.api.Skill;
@@ -68,7 +69,13 @@ public final class LiveSlayerDetector
 		}
 
 		int remainingKills = Math.max(0, client.getVarpValue(VarPlayerID.SLAYER_COUNT));
-		int initialKills = Math.max(0, client.getVarpValue(VarPlayerID.SLAYER_COUNT_ORIGINAL));
+		int initialKills = applyTaskSizeModifier(
+			Math.max(0, client.getVarpValue(VarPlayerID.SLAYER_COUNT_ORIGINAL)),
+			remainingKills,
+			client.getVarbitValue(VarbitID.SLAYER_MODIFIER_ID),
+			client.getVarbitValue(VarbitID.SLAYER_MODIFIER_VALUE),
+			client.getVarbitValue(VarbitID.SLAYER_MODIFIER_NEGATIVE) == 1
+		);
 
 		String rawTaskName = null;
 		String konarArea = null;
@@ -292,17 +299,39 @@ public final class LiveSlayerDetector
 
 	private static Map<Integer, Integer> readContainerCounts(Client client, ItemManager itemManager, int inventoryId)
 	{
+		return readContainerCounts(client, itemManager, inventoryId, false);
+	}
+
+	private static Map<Integer, Integer> readOrderedContainerCounts(Client client, ItemManager itemManager, int inventoryId)
+	{
+		return readContainerCounts(client, itemManager, inventoryId, true);
+	}
+
+	private static Map<Integer, Integer> readContainerCounts(
+		Client client,
+		ItemManager itemManager,
+		int inventoryId,
+		boolean preserveOrder)
+	{
 		ItemContainer container = client.getItemContainer(inventoryId);
 		if (container == null)
 		{
 			return Collections.emptyMap();
 		}
-		Map<Integer, Integer> counts = new HashMap<>();
+		Map<Integer, Integer> counts = preserveOrder ? new LinkedHashMap<>() : new HashMap<>();
 		for (Item item : container.getItems())
 		{
 			if (item == null || item.getId() <= 0 || item.getQuantity() <= 0)
 			{
 				continue;
+			}
+			if (inventoryId == InventoryID.INV && itemManager != null)
+			{
+				ItemComposition comp = itemManager.getItemComposition(item.getId());
+				if (isNotedInventoryItem(inventoryId, comp != null ? comp.getNote() : -1))
+				{
+					continue;
+				}
 			}
 			int canonical = itemManager.canonicalize(item.getId());
 			counts.merge(canonical, item.getQuantity(), Integer::sum);
@@ -310,24 +339,23 @@ public final class LiveSlayerDetector
 		return counts;
 	}
 
-	private static Map<Integer, Integer> readOrderedContainerCounts(Client client, ItemManager itemManager, int inventoryId)
+	public static boolean isNotedInventoryItem(int inventoryId, int noteLinkId)
 	{
-		ItemContainer container = client.getItemContainer(inventoryId);
-		if (container == null)
+		return inventoryId == InventoryID.INV && noteLinkId != -1;
+	}
+
+	public static int applyTaskSizeModifier(
+		int initialKills,
+		int remainingKills,
+		int modifierId,
+		int modifierValue,
+		boolean negative)
+	{
+		if (initialKills > 0 && modifierId == 2)
 		{
-			return Collections.emptyMap();
+			return Math.max(remainingKills, initialKills + (negative ? -modifierValue : modifierValue));
 		}
-		Map<Integer, Integer> counts = new LinkedHashMap<>();
-		for (Item item : container.getItems())
-		{
-			if (item == null || item.getId() <= 0 || item.getQuantity() <= 0)
-			{
-				continue;
-			}
-			int canonical = itemManager.canonicalize(item.getId());
-			counts.merge(canonical, item.getQuantity(), Integer::sum);
-		}
-		return counts;
+		return initialKills;
 	}
 
 	private static boolean hasRunePouch(Map<Integer, Integer> inventoryCounts)

@@ -75,8 +75,38 @@ public class SlayerCatalogAndWeightsTest
 		assertEquals("cave-horrors", SlayerTaskCatalog.resolveByName("Cave horrors").getId());
 		assertEquals("fossil-island-wyverns", SlayerTaskCatalog.resolveByName("Fossil Island wyverns").getId());
 		assertEquals("mutated-zygomites", SlayerTaskCatalog.resolveByName("Zygomites").getId());
+		assertEquals("aviansies", SlayerTaskCatalog.resolveByName("Aviansies").getId());
+		assertEquals("boss-gwd", SlayerTaskCatalog.resolveByName("Kree'arra").getId());
+		assertEquals("boss-gwd", SlayerTaskCatalog.resolveByName("K'ril Tsutsaroth").getId());
+		assertEquals("boss-kq", SlayerTaskCatalog.resolveByName("Kalphite Queen").getId());
+		assertEquals("boss-kq", SlayerTaskCatalog.resolveByName("The Kalphite Queen").getId());
+		assertEquals("boss-kraken", SlayerTaskCatalog.resolveByName("Kraken").getId());
+		assertEquals("boss-kraken", SlayerTaskCatalog.resolveByName("Cave Kraken Boss").getId());
+		assertEquals("boss-alchemical-hydra", SlayerTaskCatalog.resolveByName("The Alchemical Hydra").getId());
+		assertEquals("boss-abyssal-sire", SlayerTaskCatalog.resolveByName("The Abyssal Sire").getId());
+		assertEquals("boss-wildy", SlayerTaskCatalog.resolveByName("Scorpia").getId());
+		assertEquals("boss-wildy", SlayerTaskCatalog.resolveByName("Vet'ion").getId());
+		assertEquals("boss-wildy", SlayerTaskCatalog.resolveByName("Venenatis").getId());
+		assertEquals("boss-wildy", SlayerTaskCatalog.resolveByName("The Chaos Elemental").getId());
+		assertEquals("flesh-crawlers", SlayerTaskCatalog.resolveByName("Fleshcrawlers").getId());
+		assertEquals("venators", SlayerTaskCatalog.resolveByName("Venators").getId());
+		assertEquals("boss-maggot-king", SlayerTaskCatalog.resolveByName("The Maggot King").getId());
 		assertNull(SlayerTaskCatalog.resolveByName(""));
 		assertNull(SlayerTaskCatalog.resolveByName(null));
+	}
+
+	@Test
+	public void masterPointsVarbitsAndCustomWikiUrlsAreAccurate()
+	{
+		assertEquals(SlayerMaster.SPRIA, SlayerMaster.fromVarbit(9));
+		assertEquals(SlayerMaster.MORTIMER, SlayerMaster.fromVarbit(10));
+		assertEquals(6, SlayerMaster.MAZCHNA.getBasePoints());
+		assertEquals(8, SlayerMaster.VANNAKA.getBasePoints());
+		assertEquals(0, SlayerMaster.MORTIMER.getBasePoints());
+		assertTrue(SlayerTaskCatalog.findById("harpie-bug-swarms").getWikiUrl().endsWith("/Harpie_Bug_Swarm"));
+		assertTrue(SlayerTaskCatalog.findById("skeletal-wyverns").getWikiUrl().endsWith("/Skeletal_Wyvern"));
+		assertTrue(SlayerTaskCatalog.findById("boss-gwd").getWikiUrl().endsWith("/God_Wars_Dungeon"));
+		assertEquals(3683, SlayerTaskCatalog.findById("boss-deranged").getLocations().get(0).getCoordinates().getX());
 	}
 
 	@Test
@@ -90,7 +120,7 @@ public class SlayerCatalogAndWeightsTest
 		assertTrue(baseDuradel.getTotalUnblockedWeight() > 200);
 		assertEquals(0, baseDuradel.getBlockedCount());
 		assertEquals(0, baseDuradel.getSkippedCount());
-		assertEquals(15 * 1.755, baseDuradel.getAveragePointsPerTask(), 0.001);
+		assertEquals(15 * 1.775, baseDuradel.getAveragePointsPerTask(), 0.001);
 		assertEquals(0.0, baseDuradel.getAverageSkipCostPerCompletedTask(), 0.001);
 		assertTrue(baseDuradel.isSustainable());
 

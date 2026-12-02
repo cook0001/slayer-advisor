@@ -33,7 +33,8 @@ public class SlayerSessionStats
 		String normalizedKey = taskKey != null ? taskKey : "";
 		if (normalizedKey.isEmpty() || remainingKills <= 0)
 		{
-			if (!activeTaskKey.isEmpty() && lastRemainingKills > 0 && remainingKills == 0 && normalizedKey.equals(activeTaskKey))
+			if (!activeTaskKey.isEmpty() && lastRemainingKills > 0 && remainingKills == 0
+				&& (normalizedKey.isEmpty() || normalizedKey.equals(activeTaskKey)))
 			{
 				killsCompleted += lastRemainingKills;
 			}
