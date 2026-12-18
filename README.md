@@ -22,6 +22,10 @@ Live Slayer task assistant for Old School RuneScape covering all 10 Slayer Maste
 
 Slayer Advisor is strictly informational and UI-only. It never automates gameplay input, alters game state, modifies menu actions, or sends external network requests.
 
+## Support
+
+Optional support is welcome via [GitHub Sponsors](https://github.com/sponsors/cook0001) or [Ko-fi](https://ko-fi.com/patchcraft).
+
 ## License
 
 BSD 2-Clause License. Copyright (c) 2026, Daniel Cook.
